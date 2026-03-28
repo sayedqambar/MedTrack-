@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My medicines - MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body data-page="dashboard">
+  <header class="header">
+    <a href="/dashboard.html" class="brand">
+      <img class="brand__logo" src="/images/medtrack-logo.png" width="300" height="80" alt="MedTrack" />
+    </a>
+    <nav class="header__right">
+      <span id="authStatus" class="pill pill--ok"></span>
+      <a href="/dashboard.html" class="btn btn--ghost">My medicines</a>
+      <button id="btnLogout" class="btn btn--ghost" type="button">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card__header">
+        <h1 class="page-title">My medicines</h1>
+        <button id="btnRefresh" class="btn btn--ghost" type="button">Refresh</button>
+      </div>
+
+      <form id="medicineForm" class="form form--two">
+        <label>Medicine name
+          <input name="name" type="text" maxlength="100" required />
+        </label>
+        <label>Dosage
+          <input name="dosage" type="number" step="0.01" min="0" required />
+        </label>
+        <label>Unit (mg/ml/tablet)
+          <input name="dosageUnit" type="text" value="mg" required />
+        </label>
+        <label>Frequency
+          <input name="frequency" type="text" placeholder="Once daily / Twice daily" required />
+        </label>
+        <label>Start date
+          <input name="startDate" type="date" required />
+        </label>
+        <label>End date (optional)
+          <input name="endDate" type="date" />
+        </label>
+        <label>Reminder times (comma separated HH:MM)
+          <input name="reminderTimes" type="text" placeholder="09:00, 21:00" required />
+        </label>
+        <label>Safe min (optional)
+          <input name="safeDosageMin" type="number" step="0.01" />
+        </label>
+        <label>Safe max (optional)
+          <input name="safeDosageMax" type="number" step="0.01" />
+        </label>
+        <label>Side effects (optional)
+          <textarea name="sideEffects" rows="3" placeholder="Educational notes only"></textarea>
+        </label>
+
+        <div class="form__actions">
+          <button class="btn" type="submit">Add medicine</button>
+          <div id="medicineMsg" class="msg" role="status"></div>
+        </div>
+      </form>
+
+      <div class="tableWrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Dosage</th>
+              <th>Times</th>
+              <th>Risk</th>
+              <th>Warning</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="medicineTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="alarmOverlay" class="alarm-overlay" hidden>
+    <div class="alarm-modal">
+      <h2 class="alarm-title">Time to take your medicine</h2>
+      <p class="alarm-subtitle muted">Reminder</p>
+      <ul id="alarmList" class="alarm-list"></ul>
+      <button id="alarmStopBtn" class="btn alarm-btn" type="button">Stop alarm</button>
+    </div>
+  </div>
+
+  <script src="/common.js"></script>
+  <script src="/pages/dashboard.js"></script>
+  <script src="/chatbot.js"></script>
+</body>
+</html>

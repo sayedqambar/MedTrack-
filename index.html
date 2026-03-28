@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Medicine Reminder App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h2>💊 Medicine Reminder</h2>
+
+<div class="disclaimer">
+⚠️ This app does not prescribe medicine. Always consult a doctor.
+</div>
+
+<form id="medicineForm">
+  <label>Medicine Name:</label>
+  <input type="text" id="name" required>
+
+  <label>Dosage (mg):</label>
+  <input type="number" id="dosage" required>
+
+  <label>Safe Range (mg):</label>
+  <input type="number" id="min"> -
+  <input type="number" id="max">
+
+  <label>Reminder Time:</label>
+  <input type="time" id="time" required>
+
+  <button type="submit">Add Medicine</button>
+</form>
+
+<div id="message"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

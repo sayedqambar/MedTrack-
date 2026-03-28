@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create account - MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body data-page="register">
+  <header class="header">
+    <a href="/" class="brand">
+      <img class="brand__logo" src="/images/medtrack-logo.png" width="300" height="80" alt="MedTrack" />
+    </a>
+    <nav class="header__right">
+      <a href="/login.html" class="btn btn--ghost">Login</a>
+    </nav>
+  </header>
+
+  <main class="container container--narrow">
+    <section class="card card--centered">
+      <h1 class="page-title">Create account</h1>
+      <form id="registerForm" class="form">
+        <label>Username
+          <input name="username" type="text" minlength="3" maxlength="50" required autocomplete="username" />
+        </label>
+        <label>Email
+          <input name="email" type="email" required autocomplete="email" />
+        </label>
+        <label>Mobile (optional, for SMS reminders)
+          <input name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="+923001234567" />
+        </label>
+        <p class="muted" style="font-size:13px;margin:-8px 0 8px 0;">Use country code with + (E.164). SMS needs Twilio configured on the server.</p>
+        <label>Password
+          <input name="password" type="password" minlength="6" required autocomplete="new-password" />
+        </label>
+        <label>Age (optional)
+          <input name="age" type="number" min="1" max="150" />
+        </label>
+        <button class="btn btn--full" type="submit">Create account</button>
+        <div id="registerMsg" class="msg" role="status"></div>
+      </form>
+      <p class="form-footer">
+        Already have an account? <a href="/login.html">Login</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/common.js"></script>
+  <script src="/pages/register.js"></script>
+  <script src="/chatbot.js"></script>
+</body>
+</html>

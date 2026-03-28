@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login - MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body data-page="login">
+  <header class="header">
+    <a href="/" class="brand">
+      <img class="brand__logo" src="/images/medtrack-logo.png" width="300" height="80" alt="MedTrack" />
+    </a>
+    <nav class="header__right">
+      <a href="/register.html" class="btn btn--ghost">Create account</a>
+    </nav>
+  </header>
+
+  <main class="container container--narrow">
+    <section class="card card--centered">
+      <h1 class="page-title">Login</h1>
+      <form id="loginForm" class="form">
+        <label>Username
+          <input name="username" type="text" required autocomplete="username" />
+        </label>
+        <label>Password
+          <input name="password" type="password" required autocomplete="current-password" />
+        </label>
+        <p class="form-link">
+          <a href="/forgot-password.html">Forgot password?</a>
+        </p>
+        <button class="btn btn--full" type="submit">Login</button>
+        <div id="loginMsg" class="msg" role="status"></div>
+      </form>
+      <p class="form-footer">
+        Don't have an account? <a href="/register.html">Create account</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/common.js"></script>
+  <script src="/pages/login.js"></script>
+  <script src="/chatbot.js"></script>
+</body>
+</html>
