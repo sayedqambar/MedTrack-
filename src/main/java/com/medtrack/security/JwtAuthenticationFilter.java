@@ -49,7 +49,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     UserDetails userDetails = org.springframework.security.core.userdetails.User.builder()
                         .username(user.getUsername())
                         .password(user.getPassword())
-                        .authorities(user.getRole().name())
+                        .roles(user.getRole().name())
                         .build();
                     
                     UsernamePasswordAuthenticationToken authenticationToken =

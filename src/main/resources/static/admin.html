@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body class="admin-body" data-page="admin">
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="/admin.html">
+        <img src="/images/medtrack-logo-white.svg" width="150" height="40" alt="MedTrack" style="display:block" />
+      </a>
+      <nav class="admin-nav" aria-label="Admin sections">
+        <a class="is-active" href="/admin.html">
+          <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+          Overview
+        </a>
+        <a href="/dashboard.html">
+          <i class="fa-solid fa-pills" aria-hidden="true"></i>
+          User app
+        </a>
+        <a href="/index.html">
+          <i class="fa-solid fa-house" aria-hidden="true"></i>
+          Home
+        </a>
+      </nav>
+      <div class="admin-sidebar__foot">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        Authorized personnel only. Sign out when finished.
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <h1><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Dashboard</h1>
+        <div class="admin-actions">
+          <button type="button" class="admin-btn admin-btn--primary" id="btnRefreshAll">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+            Refresh
+          </button>
+          <a class="admin-btn admin-btn--ghost" href="/dashboard.html">
+            <i class="fa-solid fa-tablets" aria-hidden="true"></i>
+            My medicines
+          </a>
+          <button type="button" class="admin-btn admin-btn--ghost" id="btnLogout">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <p id="adminMsg" class="admin-msg" role="status" hidden></p>
+      <div id="adminToast" class="admin-toast-container" aria-live="polite"></div>
+
+      <section class="admin-grid" aria-label="Aggregate statistics">
+        <article class="admin-stat">
+          <div class="admin-stat__icon admin-stat__icon--blue"><i class="fa-solid fa-users" aria-hidden="true"></i></div>
+          <span class="admin-stat__value" id="statUsers">—</span>
+          <span class="admin-stat__label">Total users</span>
+        </article>
+        <article class="admin-stat">
+          <div class="admin-stat__icon admin-stat__icon--green"><i class="fa-solid fa-capsules" aria-hidden="true"></i></div>
+          <span class="admin-stat__value" id="statMedicines">—</span>
+          <span class="admin-stat__label">Medicine records</span>
+        </article>
+        <article class="admin-stat">
+          <div class="admin-stat__icon admin-stat__icon--green"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i></div>
+          <span class="admin-stat__value" id="statPatients">—</span>
+          <span class="admin-stat__label">Patients</span>
+        </article>
+        <article class="admin-stat">
+          <div class="admin-stat__icon admin-stat__icon--blue"><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i></div>
+          <span class="admin-stat__value" id="statCaregivers">—</span>
+          <span class="admin-stat__label">Caregivers</span>
+        </article>
+        <article class="admin-stat">
+          <div class="admin-stat__icon admin-stat__icon--blue"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></div>
+          <span class="admin-stat__value" id="statAdmins">—</span>
+          <span class="admin-stat__label">Administrators</span>
+        </article>
+        <article class="admin-stat">
+          <div class="admin-stat__icon admin-stat__icon--green"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i></div>
+          <span class="admin-stat__value" id="statVerified">—</span>
+          <span class="admin-stat__label">Verified emails</span>
+        </article>
+      </section>
+
+      <section class="admin-card">
+        <div class="admin-card__head">
+          <h2><i class="fa-solid fa-address-book" aria-hidden="true"></i> All users</h2>
+          <div class="admin-actions">
+            <div class="admin-search-wrap">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input id="adminUserSearch" type="search" placeholder="Search users…" class="admin-search-input" aria-label="Search users" />
+            </div>
+            <button type="button" class="admin-btn admin-btn--primary" id="btnRefreshUsers">
+              <i class="fa-solid fa-sync" aria-hidden="true"></i> Reload
+            </button>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th><i class="fa-solid fa-id-card" aria-hidden="true"></i> ID</th>
+                <th><i class="fa-solid fa-user" aria-hidden="true"></i> Username</th>
+                <th><i class="fa-solid fa-at" aria-hidden="true"></i> Email</th>
+                <th><i class="fa-solid fa-tag" aria-hidden="true"></i> Role</th>
+                <th><i class="fa-solid fa-capsules" aria-hidden="true"></i> Meds</th>
+                <th><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</th>
+                <th><i class="fa-solid fa-calendar" aria-hidden="true"></i> Joined</th>
+              </tr>
+            </thead>
+            <tbody id="adminUserBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-card">
+        <div class="admin-card__head">
+          <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Recent reminder logs</h2>
+          <div class="admin-actions">
+            <label style="display:flex;align-items:center;gap:10px;color:#0f766e;font-weight:800;">
+              <i class="fa-solid fa-list" aria-hidden="true"></i>
+              Limit
+              <input
+                id="adminLogLimit"
+                type="number"
+                min="1"
+                max="500"
+                value="50"
+                style="width:96px;padding:10px 12px;border-radius:10px;border:1px solid rgba(14,116,144,.22);outline:none;"
+              />
+            </label>
+            <button type="button" class="admin-btn admin-btn--primary" id="btnRefreshLogs">
+              <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+              Reload logs
+            </button>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th><i class="fa-solid fa-hashtag" aria-hidden="true"></i> ID</th>
+                <th><i class="fa-solid fa-user" aria-hidden="true"></i> User</th>
+                <th><i class="fa-solid fa-pills" aria-hidden="true"></i> Medicine</th>
+                <th><i class="fa-solid fa-calendar" aria-hidden="true"></i> Slot</th>
+                <th><i class="fa-solid fa-clock" aria-hidden="true"></i> Logged at</th>
+              </tr>
+            </thead>
+            <tbody id="adminLogBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script src="/pages/admin.js"></script>
+</body>
+</html>

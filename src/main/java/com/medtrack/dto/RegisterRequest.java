@@ -26,5 +26,6 @@ public class RegisterRequest {
     @Max(value = 150, message = "Age must be less than 150")
     private Integer age;
     
-    private String role; // PATIENT, CAREGIVER, ADMIN
+    /** Self-registration allows PATIENT or CAREGIVER only; ADMIN must be assigned in the database. */
+    private String role;
 }

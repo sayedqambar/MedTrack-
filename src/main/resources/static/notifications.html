@@ -1,0 +1,91 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Notifications - MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/user-shell.css" />
+</head>
+<body class="user-body" data-page="notifications">
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="user-shell">
+    <aside class="user-sidebar">
+      <a class="user-brand" href="/dashboard.html"><img src="/images/medtrack-logo-white.svg" width="200" height="50" alt="MedTrack" style="display:block;width:200px;height:auto" /></a>
+      <nav class="user-nav" aria-label="Main navigation">
+        <a href="/dashboard.html"><i class="fa-solid fa-pills" aria-hidden="true"></i> My medicines</a>
+        <a href="/upcoming.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Schedule</a>
+        <a href="/taken-history.html"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> History</a>
+        <a href="/notifications.html" class="is-active"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alerts</a>
+        <a href="/profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
+        <div class="user-nav-divider"></div>
+        <a id="adminNavLink" href="/admin.html" hidden><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin panel</a>
+      </nav>
+      <div class="user-sidebar__foot"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine companion</div>
+    </aside>
+
+    <main class="user-main" style="max-width:660px">
+      <div class="user-topbar">
+        <h1><i class="fa-solid fa-bell" aria-hidden="true"></i> Notification preferences</h1>
+        <div class="user-topbar-actions">
+          <span id="authStatus" class="user-pill"><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
+          <button id="btnLogout" class="user-btn user-btn--ghost" type="button">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout
+          </button>
+        </div>
+      </div>
+
+      <div class="user-card">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i> Channels &amp; quiet hours</h2>
+        </div>
+        <form id="notifForm" class="user-form">
+
+          <fieldset class="notif-fieldset">
+            <legend><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i> Channels</legend>
+            <label class="toggle-row">
+              <span class="toggle-row__label"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email reminders</span>
+              <input type="checkbox" id="notifEmail" name="emailEnabled" class="toggle-checkbox" role="switch" />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-row__label"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> SMS reminders <span class="muted" style="font-size:12px">(requires Twilio)</span></span>
+              <input type="checkbox" id="notifSms" name="smsEnabled" class="toggle-checkbox" role="switch" />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </fieldset>
+
+          <fieldset class="notif-fieldset">
+            <legend><i class="fa-solid fa-moon" aria-hidden="true"></i> Quiet hours</legend>
+            <p class="muted" style="font-size:13px;margin:0 0 12px 0">No notifications will be sent during this window.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <label><i class="fa-solid fa-bed" aria-hidden="true"></i> Start (HH:mm)
+                <input id="quietStart" name="quietHoursStart" type="time" />
+              </label>
+              <label><i class="fa-solid fa-sun" aria-hidden="true"></i> End (HH:mm)
+                <input id="quietEnd" name="quietHoursEnd" type="time" />
+              </label>
+            </div>
+            <p class="muted" style="font-size:12px;margin:6px 0 0 0">Leave both blank to disable. Wraps midnight (e.g. 22:00 â€“ 07:00).</p>
+          </fieldset>
+
+          <div class="user-form__actions">
+            <button class="user-btn user-btn--primary" type="submit" id="btnSaveNotif">
+              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save preferences
+            </button>
+          </div>
+          <div id="notifMsg" class="user-msg" role="status"></div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script src="/user-common.js"></script>
+  <script src="/pages/notifications.js"></script>
+  <script src="/chatbot.js"></script>
+</body>
+</html>

@@ -1,97 +1,211 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>My medicines - MedTrack</title>
   <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/user-shell.css" />
 </head>
-<body data-page="dashboard">
-  <header class="header">
-    <a href="/dashboard.html" class="brand">
-      <img class="brand__logo" src="/images/medtrack-logo.png" width="300" height="80" alt="MedTrack" />
-    </a>
-    <nav class="header__right">
-      <span id="authStatus" class="pill pill--ok"></span>
-      <a href="/dashboard.html" class="btn btn--ghost">My medicines</a>
-      <button id="btnLogout" class="btn btn--ghost" type="button">Logout</button>
-    </nav>
-  </header>
+<body class="user-body" data-page="dashboard">
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <main class="container">
-    <section class="card">
-      <div class="card__header">
-        <h1 class="page-title">My medicines</h1>
-        <button id="btnRefresh" class="btn btn--ghost" type="button">Refresh</button>
+  <div class="user-shell">
+
+    <!-- Sidebar -->
+    <aside class="user-sidebar">
+      <a class="user-brand" href="/dashboard.html"><img src="/images/medtrack-logo-white.svg" width="200" height="50" alt="MedTrack" style="display:block;width:200px;height:auto" /></a>
+      <nav class="user-nav" aria-label="Main navigation">
+        <a href="/dashboard.html" class="is-active">
+          <i class="fa-solid fa-pills" aria-hidden="true"></i> My medicines
+        </a>
+        <a href="/upcoming.html">
+          <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Schedule
+        </a>
+        <a href="/taken-history.html">
+          <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> History
+        </a>
+        <a href="/notifications.html">
+          <i class="fa-solid fa-bell" aria-hidden="true"></i> Alerts
+        </a>
+        <a href="/profile.html">
+          <i class="fa-solid fa-user" aria-hidden="true"></i> Profile
+        </a>
+        <div class="user-nav-divider"></div>
+        <a id="adminNavLink" href="/admin.html" hidden>
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin panel
+        </a>
+      </nav>
+      <div class="user-sidebar__foot"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine companion</div>
+    </aside>
+
+    <!-- Main -->
+    <main class="user-main">
+
+      <!-- Top bar -->
+      <div class="user-topbar">
+        <h1><i class="fa-solid fa-pills" aria-hidden="true"></i> My medicines</h1>
+        <div class="user-topbar-actions">
+          <span id="authStatus" class="user-pill"><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
+          <button id="btnRefresh" class="user-btn user-btn--white" type="button">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+          </button>
+          <button id="btnLogout" class="user-btn user-btn--ghost" type="button">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout
+          </button>
+        </div>
       </div>
 
-      <form id="medicineForm" class="form form--two">
-        <label>Medicine name
-          <input name="name" type="text" maxlength="100" required />
-        </label>
-        <label>Dosage
-          <input name="dosage" type="number" step="0.01" min="0" required />
-        </label>
-        <label>Unit (mg/ml/tablet)
-          <input name="dosageUnit" type="text" value="mg" required />
-        </label>
-        <label>Frequency
-          <input name="frequency" type="text" placeholder="Once daily / Twice daily" required />
-        </label>
-        <label>Start date
-          <input name="startDate" type="date" required />
-        </label>
-        <label>End date (optional)
-          <input name="endDate" type="date" />
-        </label>
-        <label>Reminder times (comma separated HH:MM)
-          <input name="reminderTimes" type="text" placeholder="09:00, 21:00" required />
-        </label>
-        <label>Safe min (optional)
-          <input name="safeDosageMin" type="number" step="0.01" />
-        </label>
-        <label>Safe max (optional)
-          <input name="safeDosageMax" type="number" step="0.01" />
-        </label>
-        <label>Side effects (optional)
-          <textarea name="sideEffects" rows="3" placeholder="Educational notes only"></textarea>
-        </label>
+      <!-- Add medicine card -->
+      <div class="user-card">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add medicine</h2>
+          <button id="btnToggleForm" class="user-btn user-btn--ghost" type="button" aria-expanded="true">
+            <i class="fa-solid fa-chevron-up" aria-hidden="true"></i> Collapse
+          </button>
+        </div>
+        <div id="medicineFormWrap">
+          <form id="medicineForm" class="user-form user-form--two">
+            <label><i class="fa-solid fa-capsules" aria-hidden="true"></i> Medicine name
+              <input name="name" type="text" maxlength="100" required placeholder="e.g. Metformin" />
+            </label>
+            <label><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Dosage
+              <input name="dosage" type="number" step="0.01" min="0" required placeholder="e.g. 500" />
+            </label>
+            <label><i class="fa-solid fa-flask" aria-hidden="true"></i> Unit
+              <input name="dosageUnit" type="text" value="mg" required placeholder="mg / ml / tablet" />
+            </label>
+            <label><i class="fa-solid fa-repeat" aria-hidden="true"></i> Frequency
+              <input name="frequency" type="text" placeholder="Once daily / Twice daily" required />
+            </label>
+            <label><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Start date
+              <input name="startDate" type="date" required />
+            </label>
+            <label><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> End date (optional)
+              <input name="endDate" type="date" />
+            </label>
+            <label><i class="fa-solid fa-bell" aria-hidden="true"></i> Reminder times (HH:MM, comma-separated)
+              <input name="reminderTimes" type="text" placeholder="09:00, 14:00, 21:00" required />
+            </label>
+            <label><i class="fa-solid fa-arrow-down-1-9" aria-hidden="true"></i> Safe min dosage (optional)
+              <input name="safeDosageMin" type="number" step="0.01" placeholder="e.g. 250" />
+            </label>
+            <label><i class="fa-solid fa-arrow-up-1-9" aria-hidden="true"></i> Safe max dosage (optional)
+              <input name="safeDosageMax" type="number" step="0.01" placeholder="e.g. 1000" />
+            </label>
+            <label><i class="fa-solid fa-notes-medical" aria-hidden="true"></i> Side effects / notes (optional)
+              <textarea name="sideEffects" rows="2" placeholder="Educational notes only"></textarea>
+            </label>
+            <div class="user-form__actions">
+              <button class="user-btn user-btn--primary" type="submit" id="btnAddMedicine">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Add medicine
+              </button>
+              <div id="medicineMsg" class="user-msg" role="status"></div>
+            </div>
+          </form>
+        </div>
+      </div>
 
-        <div class="form__actions">
-          <button class="btn" type="submit">Add medicine</button>
-          <div id="medicineMsg" class="msg" role="status"></div>
+      <!-- Medicine list card -->
+      <div class="user-card">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-list-ul" aria-hidden="true"></i> Medicine list</h2>
+          <div class="user-search-wrap">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input id="medicineSearch" type="search" class="user-search-input" placeholder="Search medicinesâ€¦" aria-label="Search medicines" />
+          </div>
+        </div>
+        <div class="user-table-wrap">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th><i class="fa-solid fa-capsules" aria-hidden="true"></i> Name</th>
+                <th><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Dosage</th>
+                <th><i class="fa-solid fa-bell" aria-hidden="true"></i> Times</th>
+                <th><i class="fa-solid fa-calendar-range" aria-hidden="true"></i> Active</th>
+                <th><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Risk</th>
+                <th><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Warning</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="medicineTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Alarm overlay -->
+  <div id="alarmOverlay" class="alarm-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="alarmTitle">
+    <div class="alarm-modal">
+      <div class="alarm-modal__header">
+        <div class="alarm-pulse-ring" aria-hidden="true"></div>
+        <i class="fa-solid fa-bell alarm-modal__bell" aria-hidden="true"></i>
+      </div>
+      <h2 class="alarm-title" id="alarmTitle">Time to take your medicine</h2>
+      <p class="alarm-subtitle muted" id="alarmSubtitle">Reminder</p>
+      <ul id="alarmList" class="alarm-list"></ul>
+      <div class="alarm-actions">
+        <button id="alarmStopBtn" class="btn alarm-btn" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Dismiss</button>
+        <button id="alarmTakeAllBtn" class="btn alarm-btn-all" type="button"><i class="fa-solid fa-check-double" aria-hidden="true"></i> Mark all taken</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit medicine modal -->
+  <div id="editOverlay" class="alarm-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="alarm-modal" style="max-width:580px;max-height:90vh;overflow-y:auto">
+      <h2 class="alarm-title" id="editModalTitle"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit medicine</h2>
+      <form id="editForm" class="user-form user-form--two" style="padding:0;margin-top:14px">
+        <input type="hidden" name="medicineId" id="editMedicineId" />
+        <label><i class="fa-solid fa-capsules" aria-hidden="true"></i> Medicine name
+          <input id="editName" name="name" type="text" maxlength="100" required />
+        </label>
+        <label><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Dosage
+          <input id="editDosage" name="dosage" type="number" step="0.01" min="0" required />
+        </label>
+        <label><i class="fa-solid fa-flask" aria-hidden="true"></i> Unit
+          <input id="editDosageUnit" name="dosageUnit" type="text" required />
+        </label>
+        <label><i class="fa-solid fa-repeat" aria-hidden="true"></i> Frequency
+          <input id="editFrequency" name="frequency" type="text" required />
+        </label>
+        <label><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Start date
+          <input id="editStartDate" name="startDate" type="date" required />
+        </label>
+        <label><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> End date (optional)
+          <input id="editEndDate" name="endDate" type="date" />
+        </label>
+        <label><i class="fa-solid fa-bell" aria-hidden="true"></i> Reminder times
+          <input id="editReminderTimes" name="reminderTimes" type="text" placeholder="09:00, 21:00" required />
+        </label>
+        <label><i class="fa-solid fa-arrow-down-1-9" aria-hidden="true"></i> Safe min (optional)
+          <input id="editSafeMin" name="safeDosageMin" type="number" step="0.01" />
+        </label>
+        <label><i class="fa-solid fa-arrow-up-1-9" aria-hidden="true"></i> Safe max (optional)
+          <input id="editSafeMax" name="safeDosageMax" type="number" step="0.01" />
+        </label>
+        <label><i class="fa-solid fa-notes-medical" aria-hidden="true"></i> Side effects / notes
+          <textarea id="editSideEffects" name="sideEffects" rows="2"></textarea>
+        </label>
+        <div class="user-form__actions">
+          <button class="user-btn user-btn--primary" type="submit" id="btnSaveEdit">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save changes
+          </button>
+          <button class="user-btn user-btn--cancel" type="button" id="btnCancelEdit">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancel
+          </button>
+          <div id="editMsg" class="user-msg" role="status"></div>
         </div>
       </form>
-
-      <div class="tableWrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Dosage</th>
-              <th>Times</th>
-              <th>Risk</th>
-              <th>Warning</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="medicineTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <div id="alarmOverlay" class="alarm-overlay" hidden>
-    <div class="alarm-modal">
-      <h2 class="alarm-title">Time to take your medicine</h2>
-      <p class="alarm-subtitle muted">Reminder</p>
-      <ul id="alarmList" class="alarm-list"></ul>
-      <button id="alarmStopBtn" class="btn alarm-btn" type="button">Stop alarm</button>
     </div>
   </div>
 
   <script src="/common.js"></script>
+  <script src="/user-common.js"></script>
   <script src="/pages/dashboard.js"></script>
   <script src="/chatbot.js"></script>
 </body>

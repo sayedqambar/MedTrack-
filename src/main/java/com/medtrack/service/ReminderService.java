@@ -79,7 +79,7 @@ public class ReminderService {
      * True if {@code reminderTime} and {@code currentMinute} differ by at most one minute on the clock.
      * Both sides are normalized to second 0 / nano 0.
      */
-    static boolean isWithinOneMinute(LocalTime reminderTime, LocalTime currentMinute) {
+    public static boolean isWithinOneMinute(LocalTime reminderTime, LocalTime currentMinute) {
         LocalTime r = reminderTime.withSecond(0).withNano(0);
         LocalTime c = currentMinute.withSecond(0).withNano(0);
         long absMinutes = Math.abs(Duration.between(r, c).toMinutes());
@@ -87,7 +87,9 @@ public class ReminderService {
     }
 
     public List<Medicine> getUpcomingReminders(Long userId, LocalTime timeWindow) {
-        LocalTime now = LocalTime.now();
+        // Use minute-truncated "now" so a reminder at HH:mm doesn't disappear
+        // simply because the server clock has seconds > 0.
+        LocalTime now = LocalTime.now().withSecond(0).withNano(0);
         LocalDate currentDate = LocalDate.now();
 
         List<Medicine> allMedicines = medicineRepository.findActiveMedicinesByUserId(userId, currentDate);
@@ -95,7 +97,8 @@ public class ReminderService {
         return allMedicines.stream()
             .filter(medicine -> {
                 for (LocalTime reminderTime : medicine.getReminderTimes()) {
-                    if (reminderTime.isAfter(now) && reminderTime.isBefore(now.plusHours(timeWindow.getHour()))) {
+                    // Include the current minute (>= now).
+                    if (!reminderTime.isBefore(now) && reminderTime.isBefore(now.plusHours(timeWindow.getHour()))) {
                         return true;
                     }
                 }

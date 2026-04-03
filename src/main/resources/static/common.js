@@ -9,6 +9,19 @@ const API = {
   remindersDueNow: "/api/reminders/due-now",
   requestOtp: "/api/auth/request-otp",
   verifyOtp: "/api/auth/verify-otp",
+  adminStats: "/api/admin/stats",
+  adminUsers: "/api/admin/users",
+  adminReminderLogs: "/api/admin/reminder-logs",
+  remindersUpcoming: "/api/reminders/upcoming",
+  medicineTaken: "/api/medicines/taken",
+  takenHistory: "/api/medicines/taken-history",
+  userProfile: "/api/user/profile",
+  changePassword: "/api/user/change-password",
+  notifPrefs: "/api/user/notification-preferences",
+  streak: "/api/user/streak",
+  schedule: "/api/user/schedule",
+  resendVerification: "/api/user/resend-verification",
+  avatar: "/api/user/avatar",
 };
 
 function qs(sel) { return document.querySelector(sel); }
@@ -18,8 +31,10 @@ function clearToken() { localStorage.removeItem("token"); }
 
 function setMsg(el, text, kind) {
   if (!el) return;
-  el.textContent = text || "";
-  el.className = "msg" + (kind ? " msg--" + kind : "");
+  el.innerHTML = text || "";
+  // Support both old .msg and new .user-msg base classes
+  var base = el.classList.contains("user-msg") ? "user-msg" : "msg";
+  el.className = base + (kind ? " " + base + "--" + kind : "");
 }
 
 async function apiFetch(url, opts) {
@@ -59,6 +74,17 @@ function decodeJwtUsername(token) {
   }
 }
 
+/** Role claim from JWT (e.g. ADMIN, PATIENT); empty if missing (legacy tokens). */
+function decodeJwtRole(token) {
+  try {
+    var parts = token.split(".");
+    var json = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return json.role || "";
+  } catch (e) {
+    return "";
+  }
+}
+
 function escapeHtml(s) {
   return String(s)
     .replace(/&/g, "&amp;")
@@ -74,4 +100,8 @@ function redirectToLogin() {
 
 function redirectToDashboard() {
   window.location.href = "/dashboard.html";
+}
+
+function redirectToAdmin() {
+  window.location.href = "/admin.html";
 }

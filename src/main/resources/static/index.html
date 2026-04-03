@@ -3,39 +3,134 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MedTrack - Medicine Reminder</title>
+  <title>MedTrack - Smart Medicine Reminder</title>
   <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body data-page="home">
   <header class="header">
     <a href="/" class="brand">
-      <img class="brand__logo" src="/images/medtrack-logo.png" width="300" height="80" alt="MedTrack" />
+      <img class="brand__logo" src="/images/medtrack-logo.svg" width="200" height="54" alt="MedTrack" />
     </a>
     <nav class="header__right">
-      <a href="/login.html" class="btn btn--ghost">Login</a>
-      <a href="/register.html" class="btn">Create account</a>
+      <a href="/login.html" class="btn btn--ghost"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Login</a>
+      <a href="/register.html" class="btn"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Get started free</a>
     </nav>
   </header>
 
-  <main class="container container--narrow">
-    <section class="card disclaimer">
-      <h2>Medical Disclaimer</h2>
-      <p id="disclaimerText" class="muted">Loading disclaimer...</p>
+  <main>
+    <!-- Hero -->
+    <section class="home-hero">
+      <div class="home-hero__inner">
+        <div class="home-hero__text">
+          <div class="home-hero__badge"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Trusted medicine tracker</div>
+          <h1 class="home-hero__title">Never miss a dose again</h1>
+          <p class="home-hero__sub">MedTrack reminds you when to take your medicines, tracks your history, and keeps you safe with dosage warnings — all in one place.</p>
+          <div class="home-hero__actions">
+            <a href="/register.html" class="btn btn--lg"><i class="fa-solid fa-rocket" aria-hidden="true"></i> Start for free</a>
+            <a href="/login.html" class="btn btn--lg btn--outline-white"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Sign in</a>
+          </div>
+          <div class="home-hero__trust">
+            <span><i class="fa-solid fa-lock" aria-hidden="true"></i> Secure JWT auth</span>
+            <span><i class="fa-solid fa-bell" aria-hidden="true"></i> Real-time alarms</span>
+            <span><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Dosage safety checks</span>
+          </div>
+        </div>
+        <div class="home-hero__visual" aria-hidden="true">
+          <div class="home-hero__card-preview">
+            <div class="preview-card">
+              <div class="preview-card__header">
+                <img src="/images/medtrack-logo.svg" alt="MedTrack" style="height:32px;width:auto;margin-bottom:8px;display:block" />
+              </div>
+              <div class="preview-card__med"><strong>Metformin</strong> — 500 mg</div>
+              <div class="preview-card__med"><strong>Lisinopril</strong> — 10 mg</div>
+              <div class="preview-card__time"><i class="fa-solid fa-clock"></i> 09:00 AM</div>
+              <button class="preview-card__btn" tabindex="-1"><i class="fa-solid fa-check"></i> Mark taken</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="card hero">
-      <div class="hero__brand" aria-hidden="true">
-        <img class="hero__logo" src="/images/medtrack-logo.png" width="360" height="110" alt="" />
+    <!-- Features -->
+    <section class="home-features container">
+      <h2 class="home-section-title">Everything you need to stay on track</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-card__icon feature-card__icon--blue"><i class="fa-solid fa-pills" aria-hidden="true"></i></div>
+          <h3>Medicine management</h3>
+          <p>Add all your medicines with dosage, frequency, and reminder times. Get instant warnings for out-of-range dosages.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon feature-card__icon--purple"><i class="fa-solid fa-bell" aria-hidden="true"></i></div>
+          <h3>Smart reminders</h3>
+          <p>Audio alarms and browser notifications fire exactly when it's time. Mark medicines as taken right from the alert.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon feature-card__icon--green"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></div>
+          <h3>Day & week schedule</h3>
+          <p>See your full medicine schedule in a clean day or week view. Taken slots are highlighted so you always know where you stand.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon feature-card__icon--orange"><i class="fa-solid fa-fire" aria-hidden="true"></i></div>
+          <h3>Adherence streaks</h3>
+          <p>Track your current and longest streak of consecutive days taking medicines. Stay motivated with your personal record.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon feature-card__icon--red"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
+          <h3>Dosage safety</h3>
+          <p>Set safe min/max ranges per medicine. The app flags high-risk dosages and shows clear warnings before you confirm.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon feature-card__icon--teal"><i class="fa-solid fa-envelope" aria-hidden="true"></i></div>
+          <h3>Email & SMS alerts</h3>
+          <p>Get reminder emails at scheduled times. Configure quiet hours so you're never disturbed while sleeping.</p>
+        </div>
       </div>
-      <h1 class="hero__title">Remember your medicines safely</h1>
-      <p class="hero__text muted">Register or log in to manage your medicines and reminders.</p>
-      <div class="hero__actions">
-        <a href="/login.html" class="btn">Login</a>
-        <a href="/register.html" class="btn btn--outline">Create account</a>
+    </section>
+
+    <!-- How it works -->
+    <section class="home-steps">
+      <div class="container">
+        <h2 class="home-section-title home-section-title--light">Get started in 3 steps</h2>
+        <div class="steps-row">
+          <div class="step-item">
+            <div class="step-item__num">1</div>
+            <h3>Create your account</h3>
+            <p>Sign up free in under a minute. No credit card needed.</p>
+          </div>
+          <div class="step-item__arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div>
+          <div class="step-item">
+            <div class="step-item__num">2</div>
+            <h3>Add your medicines</h3>
+            <p>Enter name, dosage, and reminder times for each medicine.</p>
+          </div>
+          <div class="step-item__arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div>
+          <div class="step-item">
+            <div class="step-item__num">3</div>
+            <h3>Never miss a dose</h3>
+            <p>Alarms fire on time. Mark taken, track your streak, stay healthy.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Disclaimer -->
+    <section class="container" style="max-width:700px;padding-bottom:40px">
+      <div class="card disclaimer">
+        <h2><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Medical Disclaimer</h2>
+        <p id="disclaimerText" class="muted"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Loading...</p>
       </div>
     </section>
   </main>
+
+  <footer class="home-footer">
+    <div class="container">
+      <span><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> MedTrack — medicine reminder app</span>
+      <span class="muted" style="font-size:13px">Not a substitute for professional medical advice.</span>
+    </div>
+  </footer>
 
   <script src="/common.js"></script>
   <script src="/pages/home.js"></script>

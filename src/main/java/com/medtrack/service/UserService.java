@@ -43,15 +43,11 @@ public class UserService {
             user.setPhoneNumber(request.getPhoneNumber().trim());
         }
 
-        user.setRole(
-            request.getRole() != null
-                ? User.UserRole.valueOf(request.getRole().toUpperCase())
-                : User.UserRole.PATIENT
-        );
+        user.setRole(resolveSelfServiceRole(request.getRole()));
 
         user = userRepository.save(user);
 
-        String token = jwtUtil.generateToken(user.getUsername());
+        String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name());
 
         return new AuthResponse(
             token,
@@ -72,7 +68,7 @@ public class UserService {
             throw new RuntimeException("Invalid username or password");
         }
 
-        String token = jwtUtil.generateToken(user.getUsername());
+        String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name());
 
         return new AuthResponse(
             token,
@@ -82,6 +78,20 @@ public class UserService {
             user.getEmail(),
             user.getRole().name()
         );
+    }
+
+    /**
+     * Registration may only assign PATIENT or CAREGIVER; ADMIN accounts are created out-of-band (e.g. DBA).
+     */
+    private static User.UserRole resolveSelfServiceRole(String requested) {
+        if (requested == null || requested.isBlank()) {
+            return User.UserRole.PATIENT;
+        }
+        String r = requested.trim().toUpperCase();
+        if ("CAREGIVER".equals(r)) {
+            return User.UserRole.CAREGIVER;
+        }
+        return User.UserRole.PATIENT;
     }
 
     public User getUserByUsername(String username) {

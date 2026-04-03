@@ -1,0 +1,70 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Schedule - MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/user-shell.css" />
+</head>
+<body class="user-body" data-page="upcoming">
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="user-shell">
+    <aside class="user-sidebar">
+      <a class="user-brand" href="/dashboard.html"><img src="/images/medtrack-logo-white.svg" width="200" height="50" alt="MedTrack" style="display:block;width:200px;height:auto" /></a>
+      <nav class="user-nav" aria-label="Main navigation">
+        <a href="/dashboard.html"><i class="fa-solid fa-pills" aria-hidden="true"></i> My medicines</a>
+        <a href="/upcoming.html" class="is-active"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Schedule</a>
+        <a href="/taken-history.html"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> History</a>
+        <a href="/notifications.html"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alerts</a>
+        <a href="/profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
+        <div class="user-nav-divider"></div>
+        <a id="adminNavLink" href="/admin.html" hidden><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin panel</a>
+      </nav>
+      <div class="user-sidebar__foot"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine companion</div>
+    </aside>
+
+    <main class="user-main">
+      <div class="user-topbar">
+        <h1><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Schedule</h1>
+        <div class="user-topbar-actions">
+          <span id="authStatus" class="user-pill"><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
+          <button id="btnLogout" class="user-btn user-btn--ghost" type="button">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout
+          </button>
+        </div>
+      </div>
+
+      <div class="user-card">
+        <div class="user-card__head" style="flex-wrap:wrap;gap:10px">
+          <h2><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Medicine schedule</h2>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;gap:4px">
+              <button id="btnViewDay" class="user-btn user-btn--primary" type="button"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Day</button>
+              <button id="btnViewWeek" class="user-btn user-btn--outline" type="button"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i> Week</button>
+            </div>
+            <button id="btnPrevDay" class="user-btn user-btn--outline" type="button" title="Previous"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <input id="schedDate" type="date" class="user-search-input" style="width:150px;padding-left:12px" />
+            <button id="btnNextDay" class="user-btn user-btn--outline" type="button" title="Next"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            <button id="btnToday" class="user-btn user-btn--outline" type="button"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Today</button>
+            <button id="btnLoadSchedule" class="user-btn user-btn--primary" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Load</button>
+          </div>
+        </div>
+        <div class="user-card__body">
+          <div id="schedMsg" class="user-msg" role="status" aria-live="polite"></div>
+          <div id="dayView"><div id="dayTimeline" class="day-timeline"></div></div>
+          <div id="weekView" hidden><div id="weekGrid" class="week-grid"></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script src="/user-common.js"></script>
+  <script src="/pages/upcoming.js"></script>
+  <script src="/chatbot.js"></script>
+</body>
+</html>

@@ -60,3 +60,8 @@ CREATE TABLE IF NOT EXISTS medicine_times (
 INSERT INTO users (username, email, password, age, role) VALUES
 ('testuser', 'test@example.com', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iwK8pJ3m', 65, 'PATIENT')
 ON DUPLICATE KEY UPDATE username=username;
+
+-- Admin account (same password as sample test user: password123). Create via DB or promote a user with role ADMIN in production.
+INSERT INTO users (username, email, password, age, role, email_verified) VALUES
+('admin', 'admin@medtrack.local', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iwK8pJ3m', NULL, 'ADMIN', TRUE)
+ON DUPLICATE KEY UPDATE username=username;

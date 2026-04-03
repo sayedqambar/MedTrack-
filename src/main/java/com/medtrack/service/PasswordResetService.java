@@ -135,26 +135,58 @@ public class PasswordResetService {
 
     private boolean sendResetEmail(String toEmail, String token) {
         String resetLink = frontendUrl + "/reset-password.html?token=" + token;
-        String body = "You requested a password reset for your MedTrack account.\n\n"
-            + "Use this link to reset your password:\n"
-            + resetLink + "\n\n"
-            + "This link expires in " + tokenExpiryMinutes + " minutes.\n"
-            + "If you did not request this, you can ignore this email.";
+
+        String html = "<!DOCTYPE html><html><head><meta charset='utf-8'/></head>"
+            + "<body style='margin:0;padding:0;background:#f1f5f9;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'>"
+            + "<table width='100%' cellpadding='0' cellspacing='0' style='background:#f1f5f9;padding:32px 16px'><tr><td align='center'>"
+            + "<table width='560' cellpadding='0' cellspacing='0' style='max-width:560px;width:100%'>"
+
+            // Header
+            + "<tr><td style='background:linear-gradient(135deg,#0f2744,#0891b2);border-radius:16px 16px 0 0;padding:28px 32px;text-align:center'>"
+            + "<div style='font-size:32px;margin-bottom:8px'>🔐</div>"
+            + "<h1 style='margin:0;color:#ffffff;font-size:22px;font-weight:800'>Reset your password</h1>"
+            + "<p style='margin:6px 0 0;color:rgba(255,255,255,0.75);font-size:14px'>MedTrack account security</p>"
+            + "</td></tr>"
+
+            // Body
+            + "<tr><td style='background:#ffffff;padding:32px'>"
+            + "<p style='margin:0 0 16px;color:#334155;font-size:15px;line-height:1.6'>We received a request to reset the password for your MedTrack account.</p>"
+            + "<p style='margin:0 0 24px;color:#475569;font-size:14px;line-height:1.6'>Click the button below to set a new password. This link expires in <strong>" + tokenExpiryMinutes + " minutes</strong>.</p>"
+
+            // CTA button
+            + "<div style='text-align:center;margin:28px 0'>"
+            + "<a href='" + resetLink + "' style='display:inline-block;background:linear-gradient(135deg,#0891b2,#1d4ed8);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:10px;font-weight:700;font-size:16px'>Reset my password →</a>"
+            + "</div>"
+
+            // Fallback link
+            + "<p style='margin:0 0 8px;color:#64748b;font-size:13px'>If the button doesn't work, copy and paste this link into your browser:</p>"
+            + "<p style='margin:0 0 24px;word-break:break-all'><a href='" + resetLink + "' style='color:#0891b2;font-size:13px'>" + resetLink + "</a></p>"
+
+            + "<hr style='border:none;border-top:1px solid #e2e8f0;margin:24px 0'/>"
+            + "<p style='margin:0;color:#94a3b8;font-size:12px;line-height:1.6'>If you didn't request a password reset, you can safely ignore this email. Your password will not change.</p>"
+            + "</td></tr>"
+
+            // Footer
+            + "<tr><td style='background:#f8fafc;border-radius:0 0 16px 16px;padding:16px 32px;text-align:center'>"
+            + "<p style='margin:0;color:#94a3b8;font-size:12px'>MedTrack — Medicine Reminder App</p>"
+            + "</td></tr>"
+
+            + "</table></td></tr></table></body></html>";
 
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setTo(toEmail);
+            jakarta.mail.internet.MimeMessage mimeMsg = mailSender.createMimeMessage();
+            org.springframework.mail.javamail.MimeMessageHelper helper =
+                new org.springframework.mail.javamail.MimeMessageHelper(mimeMsg, false, "UTF-8");
+            helper.setTo(toEmail);
             if (mailFrom != null && !mailFrom.isBlank()) {
-                message.setFrom(mailFrom);
+                helper.setFrom(mailFrom, "MedTrack Security");
             }
-            message.setSubject("MedTrack Password Reset");
-            message.setText(body);
-            mailSender.send(message);
+            helper.setSubject("Reset your MedTrack password");
+            helper.setText(html, true);
+            mailSender.send(mimeMsg);
             return true;
-        } catch (MailException ex) {
-            log.warn("Failed to send password reset email to {}: {}", toEmail, ex.getMessage());
         } catch (Exception ex) {
-            log.warn("Unexpected error while sending reset email to {}: {}", toEmail, ex.getMessage());
+            log.warn("Failed to send password reset email to {}: {}", toEmail, ex.getMessage());
         }
         return false;
     }

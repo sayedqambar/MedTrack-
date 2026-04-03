@@ -1,0 +1,96 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taken history - MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/user-shell.css" />
+</head>
+<body class="user-body" data-page="taken-history">
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="user-shell">
+    <aside class="user-sidebar">
+      <a class="user-brand" href="/dashboard.html"><img src="/images/medtrack-logo-white.svg" width="200" height="50" alt="MedTrack" style="display:block;width:200px;height:auto" /></a>
+      <nav class="user-nav" aria-label="Main navigation">
+        <a href="/dashboard.html"><i class="fa-solid fa-pills" aria-hidden="true"></i> My medicines</a>
+        <a href="/upcoming.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Schedule</a>
+        <a href="/taken-history.html" class="is-active"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> History</a>
+        <a href="/notifications.html"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alerts</a>
+        <a href="/profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
+        <div class="user-nav-divider"></div>
+        <a id="adminNavLink" href="/admin.html" hidden><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin panel</a>
+      </nav>
+      <div class="user-sidebar__foot"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine companion</div>
+    </aside>
+
+    <main class="user-main">
+      <div class="user-topbar">
+        <h1><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Taken history</h1>
+        <div class="user-topbar-actions">
+          <span id="authStatus" class="user-pill"><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
+          <button id="btnLogout" class="user-btn user-btn--ghost" type="button">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Streak stat cards -->
+      <div class="user-stat-grid">
+        <div class="user-stat">
+          <div class="user-stat__icon user-stat__icon--teal"><i class="fa-solid fa-fire" aria-hidden="true"></i></div>
+          <span class="user-stat__value" id="streakCurrent">â€”</span>
+          <span class="user-stat__label">Current streak</span>
+        </div>
+        <div class="user-stat">
+          <div class="user-stat__icon user-stat__icon--blue"><i class="fa-solid fa-trophy" aria-hidden="true"></i></div>
+          <span class="user-stat__value" id="streakLongest">â€”</span>
+          <span class="user-stat__label">Longest streak</span>
+        </div>
+        <div class="user-stat">
+          <div class="user-stat__icon user-stat__icon--green"><i class="fa-solid fa-pills" aria-hidden="true"></i></div>
+          <span class="user-stat__value" id="streakTotal">â€”</span>
+          <span class="user-stat__label">Total taken</span>
+        </div>
+      </div>
+
+      <div class="user-card">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Dose log</h2>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--u-text-light)">
+              <i class="fa-solid fa-list-ol" aria-hidden="true"></i> Limit
+              <input id="historyLimit" type="number" min="1" max="200" value="50" class="user-search-input" style="width:90px;padding-left:12px" />
+            </label>
+            <button id="btnLoadHistory" class="user-btn user-btn--primary" type="button">
+              <i class="fa-solid fa-rotate" aria-hidden="true"></i> Load
+            </button>
+          </div>
+        </div>
+        <div id="historyMsg" class="user-msg" role="status" aria-live="polite" style="margin:0 1.25rem 0.5rem"></div>
+        <div class="user-table-wrap">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th><i class="fa-solid fa-capsules" aria-hidden="true"></i> Medicine</th>
+                <th><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Risk</th>
+                <th><i class="fa-solid fa-clock" aria-hidden="true"></i> Slot</th>
+                <th><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Taken at</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script src="/user-common.js"></script>
+  <script src="/pages/taken-history.js"></script>
+  <script src="/chatbot.js"></script>
+</body>
+</html>

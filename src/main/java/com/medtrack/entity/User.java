@@ -59,6 +59,25 @@ public class User {
     @Column(name = "otp_token_expiry")
     private LocalDateTime otpTokenExpiry;
 
+    // ── Notification preferences ──────────────────────────────
+    @Column(name = "notif_email_enabled", nullable = false)
+    private Boolean notifEmailEnabled = true;
+
+    @Column(name = "notif_sms_enabled", nullable = false)
+    private Boolean notifSmsEnabled = false;
+
+    /** Quiet hours start (HH:mm), e.g. "22:00" — no notifications sent after this time */
+    @Column(name = "quiet_hours_start", length = 5)
+    private String quietHoursStart;
+
+    /** Quiet hours end (HH:mm), e.g. "07:00" */
+    @Column(name = "quiet_hours_end", length = 5)
+    private String quietHoursEnd;
+
+    /** Relative URL to the user's avatar, e.g. /avatars/42.jpg */
+    @Column(name = "avatar_url", length = 200)
+    private String avatarUrl;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Medicine> medicines;
     

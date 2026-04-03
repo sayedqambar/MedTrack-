@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profile - MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/user-shell.css" />
+</head>
+<body class="user-body" data-page="profile">
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="user-shell">
+    <aside class="user-sidebar">
+      <a class="user-brand" href="/dashboard.html"><img src="/images/medtrack-logo-white.svg" width="200" height="50" alt="MedTrack" style="display:block;width:200px;height:auto" /></a>
+      <nav class="user-nav" aria-label="Main navigation">
+        <a href="/dashboard.html"><i class="fa-solid fa-pills" aria-hidden="true"></i> My medicines</a>
+        <a href="/upcoming.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Schedule</a>
+        <a href="/taken-history.html"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> History</a>
+        <a href="/notifications.html"><i class="fa-solid fa-bell" aria-hidden="true"></i> Alerts</a>
+        <a href="/profile.html" class="is-active"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
+        <div class="user-nav-divider"></div>
+        <a id="adminNavLink" href="/admin.html" hidden><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin panel</a>
+      </nav>
+      <div class="user-sidebar__foot"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine companion</div>
+    </aside>
+
+    <main class="user-main" style="max-width:760px">
+      <div class="user-topbar">
+        <h1><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</h1>
+        <div class="user-topbar-actions">
+          <span id="authStatus" class="user-pill"><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
+          <button id="btnLogout" class="user-btn user-btn--ghost" type="button">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Account info -->
+      <div class="user-card">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-circle-user" aria-hidden="true"></i> Account info</h2>
+        </div>
+        <div class="user-card__body">
+          <!-- Avatar upload -->
+          <div class="avatar-section">
+            <div class="avatar-wrap" id="avatarWrap">
+              <img id="avatarImg" src="" alt="Profile picture" class="avatar-img" hidden />
+              <div id="avatarInitials" class="avatar-initials"></div>
+              <label class="avatar-edit-btn" for="avatarInput" title="Change photo">
+                <i class="fa-solid fa-camera" aria-hidden="true"></i>
+              </label>
+              <input type="file" id="avatarInput" accept="image/*" style="display:none" aria-label="Upload profile picture" />
+            </div>
+            <div class="avatar-info">
+              <div id="avatarName" style="font-weight:800;font-size:16px;color:var(--u-navy)"></div>
+              <div id="avatarRole" style="font-size:13px;color:var(--u-muted);margin-top:2px"></div>
+              <button id="btnRemoveAvatar" class="user-btn user-btn--danger" type="button" style="margin-top:8px;font-size:12px;padding:4px 10px" hidden>
+                <i class="fa-solid fa-trash" aria-hidden="true"></i> Remove photo
+              </button>
+            </div>
+          </div>
+          <div id="avatarMsg" class="user-msg" role="status" style="margin-top:8px"></div>
+          <hr style="border:none;border-top:1px solid var(--u-border);margin:16px 0 8px" />
+          <div id="profileInfo" class="profile-info-grid">
+            <div class="skeleton-cell" style="width:60%;height:14px;display:block;margin-bottom:8px"></div>
+            <div class="skeleton-cell" style="width:80%;height:14px;display:block;margin-bottom:8px"></div>
+            <div class="skeleton-cell" style="width:50%;height:14px;display:block"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit profile -->
+      <div class="user-card">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit profile</h2>
+        </div>
+        <form id="profileForm" class="user-form">
+          <label><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email
+            <input id="profileEmail" name="email" type="email" autocomplete="email" />
+          </label>
+          <label><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Mobile (E.164, optional)
+            <input id="profilePhone" name="phoneNumber" type="tel" placeholder="+923001234567" />
+          </label>
+          <label><i class="fa-solid fa-cake-candles" aria-hidden="true"></i> Age (optional)
+            <input id="profileAge" name="age" type="number" min="1" max="150" />
+          </label>
+          <div class="user-form__actions">
+            <button class="user-btn user-btn--primary" type="submit" id="btnSaveProfile">
+              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save changes
+            </button>
+            <button class="user-btn user-btn--outline" type="button" id="btnResendVerification">
+              <i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Resend verification
+            </button>
+          </div>
+          <div id="profileMsg" class="user-msg" role="status"></div>
+        </form>
+      </div>
+
+      <!-- Change password -->
+      <div class="user-card">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-lock" aria-hidden="true"></i> Change password</h2>
+        </div>
+        <form id="passwordForm" class="user-form">
+          <label><i class="fa-solid fa-lock" aria-hidden="true"></i> Current password
+            <input name="currentPassword" type="password" required autocomplete="current-password" />
+          </label>
+          <label><i class="fa-solid fa-lock-open" aria-hidden="true"></i> New password
+            <input id="profileNewPassword" name="newPassword" type="password" minlength="8" required autocomplete="new-password" />
+          </label>
+          <div id="pwStrength" class="pw-strength" aria-live="polite"></div>
+          <label><i class="fa-solid fa-lock-open" aria-hidden="true"></i> Confirm new password
+            <input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password" />
+          </label>
+          <div class="user-form__actions">
+            <button class="user-btn user-btn--primary" type="submit" id="btnChangePassword">
+              <i class="fa-solid fa-key" aria-hidden="true"></i> Change password
+            </button>
+          </div>
+          <div id="passwordMsg" class="user-msg" role="status"></div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script src="/user-common.js"></script>
+  <script src="/pw-strength.js"></script>
+  <script src="/pages/profile.js"></script>
+  <script src="/chatbot.js"></script>
+</body>
+</html>
