@@ -14,6 +14,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
+import org.springframework.scheduling.annotation.Async;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -106,6 +107,7 @@ public class EmailOtpService {
         }
     }
 
+    @Async
     private void sendOtpEmail(String toEmail, String otp) throws MessagingException, MailException {
         // Keep email simple (no templates) for this demo project
         SimpleMailMessage message = new SimpleMailMessage();

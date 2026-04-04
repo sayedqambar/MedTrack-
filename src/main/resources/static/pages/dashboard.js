@@ -36,8 +36,6 @@
     if (loading) { btn.setAttribute("aria-busy", "true"); btn.disabled = true; btn.style.opacity = "0.65"; btn.style.pointerEvents = "none"; }
     else { btn.removeAttribute("aria-busy"); btn.disabled = false; btn.style.opacity = ""; btn.style.pointerEvents = ""; }
   }
-    else { btn.removeAttribute("aria-busy"); btn.disabled = false; }
-  }
 
   /* ── Alarm ──────────────────────────────────────────────── */
   var lastDueKey = "";
@@ -246,9 +244,9 @@
   /* ── Search ─────────────────────────────────────────────── */
   var allMeds = [];
 
-  document.getElementById("medicineSearch").addEventListener("input", function () {
+  document.getElementById("medicineSearch").addEventListener("input", debounce(function () {
     renderMedicines(filterMeds(allMeds, this.value));
-  });
+  }, 200));
 
   function filterMeds(items, q) {
     if (!q || !q.trim()) return items;
@@ -441,7 +439,7 @@
     setMsg(msgEl, "Loading...");
     setBtnLoading(refreshBtn, true);
     showSkeleton("medicineTableBody", 7);
-    apiFetch(API.medicines, { method: "GET" })
+    apiFetchWithRetry(API.medicines, { method: "GET" })
       .then(function (items) {
         allMeds = items || [];
         var q = document.getElementById("medicineSearch").value;

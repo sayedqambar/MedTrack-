@@ -12,6 +12,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
@@ -61,6 +62,7 @@ public class ReminderNotificationService {
      * so the same slot is not notified twice.
      * Respects per-user notification preferences (channels, quiet hours).
      */
+    @Async
     @Transactional
     public void notifyUserForMedicines(User user, List<Medicine> medicinesDueThisSlot, LocalDate date, LocalTime timeSlot) {
         if (!emailEnabled && !smsEnabled) {

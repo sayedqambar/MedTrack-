@@ -119,41 +119,42 @@ public class MedicineService {
         return convertToResponse(medicine);
     }
     
+    private String buildWarningMessage(Medicine medicine) {
+        if (medicine.getSafeDosageMin() == null || medicine.getSafeDosageMax() == null) return null;
+        if (medicine.getDosage() < medicine.getSafeDosageMin()) {
+            return String.format(
+                "WARNING: Dosage (%.2f %s) is below the recommended minimum (%.2f %s). Please consult your doctor.",
+                medicine.getDosage(), medicine.getDosageUnit(),
+                medicine.getSafeDosageMin(), medicine.getDosageUnit());
+        } else if (medicine.getDosage() > medicine.getSafeDosageMax()) {
+            return String.format(
+                "DANGER: Dosage (%.2f %s) exceeds the safe maximum (%.2f %s). This is HIGH RISK. Please consult your doctor immediately!",
+                medicine.getDosage(), medicine.getDosageUnit(),
+                medicine.getSafeDosageMax(), medicine.getDosageUnit());
+        } else {
+            return String.format(
+                "Safe dosage range: %.2f - %.2f %s. Your dosage (%.2f %s) is within safe limits.",
+                medicine.getSafeDosageMin(), medicine.getSafeDosageMax(), medicine.getDosageUnit(),
+                medicine.getDosage(), medicine.getDosageUnit());
+        }
+    }
+
     private void validateDosage(Medicine medicine) {
-        String warningMessage = "";
         boolean isHighRisk = false;
         boolean requiresConfirmation = false;
-        
+
         if (medicine.getSafeDosageMin() != null && medicine.getSafeDosageMax() != null) {
-            if (medicine.getDosage() < medicine.getSafeDosageMin()) {
-                warningMessage = String.format(
-                    "WARNING: Dosage (%.2f %s) is below the recommended minimum (%.2f %s). Please consult your doctor.",
-                    medicine.getDosage(), medicine.getDosageUnit(),
-                    medicine.getSafeDosageMin(), medicine.getDosageUnit()
-                );
+            if (medicine.getDosage() < medicine.getSafeDosageMin()
+                    || medicine.getDosage() > medicine.getSafeDosageMax()) {
                 isHighRisk = true;
                 requiresConfirmation = true;
-            } else if (medicine.getDosage() > medicine.getSafeDosageMax()) {
-                warningMessage = String.format(
-                    "DANGER: Dosage (%.2f %s) exceeds the safe maximum (%.2f %s). This is HIGH RISK. Please consult your doctor immediately!",
-                    medicine.getDosage(), medicine.getDosageUnit(),
-                    medicine.getSafeDosageMax(), medicine.getDosageUnit()
-                );
-                isHighRisk = true;
-                requiresConfirmation = true;
-            } else {
-                warningMessage = String.format(
-                    "Safe dosage range: %.2f - %.2f %s. Your dosage (%.2f %s) is within safe limits.",
-                    medicine.getSafeDosageMin(), medicine.getSafeDosageMax(), medicine.getDosageUnit(),
-                    medicine.getDosage(), medicine.getDosageUnit()
-                );
             }
         }
-        
+
         medicine.setIsHighRisk(isHighRisk);
         medicine.setRequiresConfirmation(requiresConfirmation);
     }
-    
+
     private MedicineResponse convertToResponse(Medicine medicine) {
         MedicineResponse response = new MedicineResponse();
         response.setMedicineId(medicine.getMedicineId());
@@ -169,30 +170,7 @@ public class MedicineService {
         response.setSideEffects(medicine.getSideEffects());
         response.setIsHighRisk(medicine.getIsHighRisk());
         response.setRequiresConfirmation(medicine.getRequiresConfirmation());
-        
-        // Generate warning message
-        if (medicine.getSafeDosageMin() != null && medicine.getSafeDosageMax() != null) {
-            if (medicine.getDosage() < medicine.getSafeDosageMin()) {
-                response.setWarningMessage(String.format(
-                    "WARNING: Dosage (%.2f %s) is below the recommended minimum (%.2f %s). Please consult your doctor.",
-                    medicine.getDosage(), medicine.getDosageUnit(),
-                    medicine.getSafeDosageMin(), medicine.getDosageUnit()
-                ));
-            } else if (medicine.getDosage() > medicine.getSafeDosageMax()) {
-                response.setWarningMessage(String.format(
-                    "DANGER: Dosage (%.2f %s) exceeds the safe maximum (%.2f %s). This is HIGH RISK. Please consult your doctor immediately!",
-                    medicine.getDosage(), medicine.getDosageUnit(),
-                    medicine.getSafeDosageMax(), medicine.getDosageUnit()
-                ));
-            } else {
-                response.setWarningMessage(String.format(
-                    "Safe dosage range: %.2f - %.2f %s. Your dosage (%.2f %s) is within safe limits.",
-                    medicine.getSafeDosageMin(), medicine.getSafeDosageMax(), medicine.getDosageUnit(),
-                    medicine.getDosage(), medicine.getDosageUnit()
-                ));
-            }
-        }
-        
+        response.setWarningMessage(buildWarningMessage(medicine));
         return response;
     }
 }

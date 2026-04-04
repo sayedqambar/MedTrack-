@@ -105,3 +105,34 @@ function redirectToDashboard() {
 function redirectToAdmin() {
   window.location.href = "/admin.html";
 }
+
+/** Debounce: delays fn execution until after `wait` ms of inactivity */
+function debounce(fn, wait) {
+  var timer;
+  return function () {
+    var ctx = this, args = arguments;
+    clearTimeout(timer);
+    timer = setTimeout(function () { fn.apply(ctx, args); }, wait);
+  };
+}
+
+/**
+ * apiFetch with optional retry on transient failures (network errors / 5xx).
+ * retries: number of additional attempts (default 1), retryDelay: ms between attempts (default 800).
+ */
+async function apiFetchWithRetry(url, opts, retries, retryDelay) {
+  retries = retries !== undefined ? retries : 1;
+  retryDelay = retryDelay !== undefined ? retryDelay : 800;
+  for (var attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await apiFetch(url, opts);
+    } catch (err) {
+      var isTransient = !err.message || err.message.indexOf("401") === -1;
+      if (attempt < retries && isTransient) {
+        await new Promise(function (r) { setTimeout(r, retryDelay * Math.pow(2, attempt)); });
+      } else {
+        throw err;
+      }
+    }
+  }
+}

@@ -15,7 +15,11 @@ import java.util.List;
  * Extra fields support dosage safety and UI.
  */
 @Entity
-@Table(name = "medicines")
+@Table(name = "medicines", indexes = {
+    @Index(name = "idx_medicine_user_id", columnList = "user_id"),
+    @Index(name = "idx_medicine_start_end", columnList = "start_date, end_date"),
+    @Index(name = "idx_medicine_high_risk", columnList = "is_high_risk")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

@@ -336,6 +336,7 @@ textarea{resize:vertical}
   background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
   background-size: 600px 100%;
   animation: skeleton-shimmer 1.4s infinite linear;
+  will-change: background-position;
 }
 
 /* btn loading state */
@@ -619,6 +620,7 @@ textarea{resize:vertical}
   pointer-events: auto;
   max-width: 360px;
   text-align: center;
+  will-change: opacity, transform;
 }
 .toast--show { opacity: 1; transform: translateY(0); }
 .toast--ok   { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
