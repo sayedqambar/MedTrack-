@@ -17,5 +17,6 @@ public class AdminReminderLogResponse {
     private String medicineName;
     private String slotKey;
     private LocalDateTime createdAt;
+    private boolean taken; // whether the user marked this medicine as taken for this slot
 }
 

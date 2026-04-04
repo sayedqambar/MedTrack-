@@ -1139,3 +1139,160 @@ textarea{resize:vertical}
 .pws-rule--ok   .pws-rule__dot { color: #16a34a; }
 .pws-rule--fail { color: #ef4444; }
 .pws-rule--fail .pws-rule__dot { color: #ef4444; }
+
+/* ═══════════════════════════════════════════════════════════
+   Alarm modal v2 — redesigned
+   ═══════════════════════════════════════════════════════════ */
+.alarm-modal-v2 {
+  background: #fff;
+  border-radius: 22px;
+  max-width: 440px;
+  width: 100%;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,.35);
+  animation: alarm-modal-pop .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes alarm-modal-pop {
+  from { opacity: 0; transform: scale(.85) translateY(20px); }
+  to   { opacity: 1; transform: scale(1)   translateY(0); }
+}
+
+/* Header */
+.alarm-modal-v2__header {
+  background: linear-gradient(135deg, #0f2744 0%, #0891b2 100%);
+  padding: 32px 24px 24px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Animated rings */
+.alarm-modal-v2__rings { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.alarm-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(56,189,248,.35);
+  animation: alarm-ring-expand 2.4s ease-out infinite;
+}
+.alarm-ring--1 { width: 80px;  height: 80px;  animation-delay: 0s; }
+.alarm-ring--2 { width: 130px; height: 130px; animation-delay: .5s; }
+.alarm-ring--3 { width: 180px; height: 180px; animation-delay: 1s; }
+@keyframes alarm-ring-expand {
+  0%   { transform: scale(.6); opacity: .8; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+/* Bell */
+.alarm-modal-v2__bell-wrap {
+  position: relative;
+  z-index: 1;
+  width: 64px; height: 64px;
+  background: rgba(255,255,255,.15);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 14px;
+  backdrop-filter: blur(4px);
+  border: 2px solid rgba(255,255,255,.25);
+}
+.alarm-modal-v2__bell {
+  font-size: 1.8rem;
+  color: #fbbf24;
+  animation: alarm-bell-shake .5s ease-in-out 3;
+}
+@keyframes alarm-bell-shake {
+  0%,100% { transform: rotate(0); }
+  20%      { transform: rotate(-20deg); }
+  60%      { transform: rotate(20deg); }
+}
+
+.alarm-modal-v2__title {
+  position: relative; z-index: 1;
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -.02em;
+}
+.alarm-modal-v2__subtitle {
+  position: relative; z-index: 1;
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255,255,255,.7);
+  font-weight: 600;
+}
+
+/* Medicine list */
+.alarm-list-v2 {
+  list-style: none;
+  margin: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.alarm-list-v2::-webkit-scrollbar { width: 4px; }
+.alarm-list-v2::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+.alarm-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: border-color .2s, background .2s;
+}
+.alarm-list__item:hover { background: #f0f9ff; border-color: #bae6fd; }
+.alarm-list__info {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.4;
+}
+.alarm-list__info .muted { font-size: 12px; font-weight: 500; color: #64748b; }
+
+/* Actions */
+.alarm-modal-v2__actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px 18px;
+}
+.alarm-btn-v2 {
+  flex: 1;
+  padding: 13px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: filter .15s, transform .12s;
+}
+.alarm-btn-v2:hover  { filter: brightness(1.07); transform: translateY(-1px); }
+.alarm-btn-v2:active { transform: translateY(0); }
+.alarm-btn-v2--primary {
+  background: linear-gradient(135deg, #16a34a, #059669);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(22,163,74,.35);
+}
+.alarm-btn-v2--ghost {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1.5px solid #e2e8f0;
+}
+.alarm-btn-v2--ghost:hover { background: #e2e8f0; }
+
+.alarm-btn-v2--snooze {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(245,158,11,.35);
+}
+.alarm-btn-v2--snooze:hover { filter: brightness(1.08); transform: translateY(-1px); }

@@ -2,6 +2,7 @@ package com.medtrack.service;
 
 import com.medtrack.dto.*;
 import com.medtrack.entity.User;
+import com.medtrack.repository.MedicineRepository;
 import com.medtrack.repository.MedicineTakenLogRepository;
 import com.medtrack.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import java.util.Set;
 public class UserProfileService {
 
     private final UserRepository userRepository;
+    private final MedicineRepository medicineRepository;
     private final MedicineTakenLogRepository takenLogRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -46,6 +48,13 @@ public class UserProfileService {
 
         if (req.getAge() != null) {
             u.setAge(req.getAge());
+        }
+
+        if (req.getTimezone() != null && !req.getTimezone().isBlank()) {
+            try {
+                java.time.ZoneId.of(req.getTimezone()); // validate
+                u.setTimezone(req.getTimezone().trim());
+            } catch (Exception ignored) {}
         }
 
         userRepository.save(u);
@@ -128,6 +137,12 @@ public class UserProfileService {
     }
 
     @Transactional
+    public void deleteAccount(String username) {
+        User u = getUser(username);
+        userRepository.delete(u);
+    }
+
+    @Transactional
     public void updateAvatarUrl(String username, String avatarUrl) {
         User u = getUser(username);
         u.setAvatarUrl(avatarUrl);
@@ -140,7 +155,9 @@ public class UserProfileService {
     }
 
     private UserProfileResponse toResponse(User u) {
-        return new UserProfileResponse(
+        long medCount   = medicineRepository.countByUser_UserId(u.getUserId());
+        long totalTaken = takenLogRepository.countByUserId(u.getUserId());
+        UserProfileResponse r = new UserProfileResponse(
             u.getUserId(),
             u.getUsername(),
             u.getEmail(),
@@ -153,7 +170,11 @@ public class UserProfileService {
             u.getNotifSmsEnabled() != null ? u.getNotifSmsEnabled() : false,
             u.getQuietHoursStart(),
             u.getQuietHoursEnd(),
-            u.getAvatarUrl()
+            u.getAvatarUrl(),
+            u.getTimezone() != null ? u.getTimezone() : "Asia/Karachi",
+            medCount,
+            totalTaken
         );
+        return r;
     }
 }

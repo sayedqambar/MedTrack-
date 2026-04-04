@@ -440,3 +440,41 @@ body.admin-body {
   gap: 8px;
   pointer-events: none;
 }
+
+/* ── Admin action additions ───────────────────────────────── */
+.admin-btn--sm {
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.admin-btn--danger {
+  background: rgba(220,38,38,.1);
+  color: #b91c1c;
+  border: 1px solid rgba(220,38,38,.25);
+}
+.admin-btn--danger:hover { background: rgba(220,38,38,.18); }
+
+.admin-role-select {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(14,116,144,.25);
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+.admin-role-select:focus { border-color: #0891b2; box-shadow: 0 0 0 2px rgba(8,145,178,.15); }
+
+.admin-toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+  pointer-events: none;
+}

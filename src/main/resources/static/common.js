@@ -15,6 +15,7 @@ const API = {
   remindersUpcoming: "/api/reminders/upcoming",
   medicineTaken: "/api/medicines/taken",
   takenHistory: "/api/medicines/taken-history",
+  adherence: "/api/medicines/adherence",
   userProfile: "/api/user/profile",
   changePassword: "/api/user/change-password",
   notifPrefs: "/api/user/notification-preferences",

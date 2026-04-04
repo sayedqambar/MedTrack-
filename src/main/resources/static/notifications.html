@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Notifications - MedTrack</title>
+  <title>Alerts - MedTrack</title>
   <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/user-shell.css" />
 </head>
 <body class="user-body" data-page="notifications">
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-
   <div class="user-shell">
     <aside class="user-sidebar">
       <a class="user-brand" href="/dashboard.html"><img src="/images/medtrack-logo-white.svg" width="200" height="50" alt="MedTrack" style="display:block;width:200px;height:auto" /></a>
@@ -27,9 +27,9 @@
       <div class="user-sidebar__foot"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine companion</div>
     </aside>
 
-    <main class="user-main" style="max-width:660px">
+    <main class="user-main">
       <div class="user-topbar">
-        <h1><i class="fa-solid fa-bell" aria-hidden="true"></i> Notification preferences</h1>
+        <h1><i class="fa-solid fa-bell" aria-hidden="true"></i> Alerts &amp; notifications</h1>
         <div class="user-topbar-actions">
           <span id="authStatus" class="user-pill"><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
           <button id="btnLogout" class="user-btn user-btn--ghost" type="button">
@@ -38,50 +38,184 @@
         </div>
       </div>
 
-      <div class="user-card">
+      <!-- Live status bar -->
+      <div id="notifStatusBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"></div>
+
+      <!-- Channel cards -->
+      <div class="user-card" style="margin-bottom:14px">
         <div class="user-card__head">
-          <h2><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i> Channels &amp; quiet hours</h2>
+          <h2><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i> Notification channels</h2>
+          <span id="autoSaveIndicator" style="font-size:11px;color:var(--u-muted);font-weight:600"></span>
         </div>
-        <form id="notifForm" class="user-form">
+        <div class="notif-grid">
 
-          <fieldset class="notif-fieldset">
-            <legend><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i> Channels</legend>
-            <label class="toggle-row">
-              <span class="toggle-row__label"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email reminders</span>
-              <input type="checkbox" id="notifEmail" name="emailEnabled" class="toggle-checkbox" role="switch" />
-              <span class="toggle-track" aria-hidden="true"></span>
-            </label>
-            <label class="toggle-row">
-              <span class="toggle-row__label"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> SMS reminders <span class="muted" style="font-size:12px">(requires Twilio)</span></span>
-              <input type="checkbox" id="notifSms" name="smsEnabled" class="toggle-checkbox" role="switch" />
-              <span class="toggle-track" aria-hidden="true"></span>
-            </label>
-          </fieldset>
-
-          <fieldset class="notif-fieldset">
-            <legend><i class="fa-solid fa-moon" aria-hidden="true"></i> Quiet hours</legend>
-            <p class="muted" style="font-size:13px;margin:0 0 12px 0">No notifications will be sent during this window.</p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-              <label><i class="fa-solid fa-bed" aria-hidden="true"></i> Start (HH:mm)
-                <input id="quietStart" name="quietHoursStart" type="time" />
-              </label>
-              <label><i class="fa-solid fa-sun" aria-hidden="true"></i> End (HH:mm)
-                <input id="quietEnd" name="quietHoursEnd" type="time" />
-              </label>
+          <!-- In-app alarm -->
+          <div class="notif-channel-card notif-channel-card--always">
+            <div class="notif-channel-card__icon" style="background:#dbeafe;color:#1d4ed8">
+              <i class="fa-solid fa-bell-ring" aria-hidden="true"></i>
             </div>
-            <p class="muted" style="font-size:12px;margin:6px 0 0 0">Leave both blank to disable. Wraps midnight (e.g. 22:00 â€“ 07:00).</p>
-          </fieldset>
+            <div class="notif-channel-card__title">In-app alarm</div>
+            <div class="notif-channel-card__desc">Audio alarm + popup on the dashboard at reminder time</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+              <span class="notif-channel-card__badge notif-channel-card__badge--on">Always on</span>
+              <button class="user-btn user-btn--outline" id="btnTestAlarmHere" type="button" style="font-size:11px;padding:3px 10px">
+                <i class="fa-solid fa-play" aria-hidden="true"></i> Test alarm
+              </button>
+            </div>
+          </div>
 
-          <div class="user-form__actions">
-            <button class="user-btn user-btn--primary" type="submit" id="btnSaveNotif">
-              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save preferences
+          <!-- Email -->
+          <div class="notif-channel-card" id="cardEmail">
+            <div class="notif-channel-card__icon" style="background:#dcfce7;color:#15803d">
+              <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+            </div>
+            <div class="notif-channel-card__title">Email reminders</div>
+            <div class="notif-channel-card__desc">Reminder email sent at each scheduled time</div>
+            <label class="notif-toggle-wrap">
+              <input type="checkbox" id="notifEmail" class="notif-toggle-input" role="switch" aria-label="Email reminders" />
+              <span class="notif-toggle-track"></span>
+              <span class="notif-toggle-label" id="emailLabel">Off</span>
+            </label>
+            <button class="user-btn user-btn--outline" id="btnTestEmail" type="button" style="font-size:11px;padding:3px 10px;margin-top:2px">
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send test email
             </button>
           </div>
-          <div id="notifMsg" class="user-msg" role="status"></div>
-        </form>
+
+          <!-- Browser -->
+          <div class="notif-channel-card" id="cardBrowser">
+            <div class="notif-channel-card__icon" style="background:#fef9c3;color:#a16207">
+              <i class="fa-solid fa-desktop" aria-hidden="true"></i>
+            </div>
+            <div class="notif-channel-card__title">Browser notifications</div>
+            <div class="notif-channel-card__desc">Native OS notification when the tab is open</div>
+            <button class="user-btn user-btn--outline" id="btnBrowserPerm" type="button" style="font-size:11px;padding:3px 10px;margin-top:4px">
+              <i class="fa-solid fa-bell" aria-hidden="true"></i> <span id="browserPermLabel">Enable</span>
+            </button>
+            <div id="browserPermStatus" style="font-size:11px;color:var(--u-muted);margin-top:3px"></div>
+          </div>
+
+          <!-- SMS -->
+          <div class="notif-channel-card" id="cardSms">
+            <div class="notif-channel-card__icon" style="background:#fce7f3;color:#be185d">
+              <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+            </div>
+            <div class="notif-channel-card__title">SMS reminders</div>
+            <div class="notif-channel-card__desc">Text message via Twilio (requires server config)</div>
+            <label class="notif-toggle-wrap">
+              <input type="checkbox" id="notifSms" class="notif-toggle-input" role="switch" aria-label="SMS reminders" />
+              <span class="notif-toggle-track"></span>
+              <span class="notif-toggle-label" id="smsLabel">Off</span>
+            </label>
+            <div style="font-size:11px;color:var(--u-muted);margin-top:2px">Set phone in Profile (E.164 format)</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Quiet hours + reminder window -->
+      <div class="user-card" style="margin-bottom:14px">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-moon" aria-hidden="true"></i> Quiet hours</h2>
+        </div>
+        <div style="padding:16px">
+          <p style="font-size:13px;color:var(--u-muted);margin:0 0 14px">No notifications will be sent during this window.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:420px">
+            <div>
+              <label style="font-size:12px;font-weight:700;color:var(--u-muted);display:block;margin-bottom:6px">
+                <i class="fa-solid fa-bed" style="margin-right:4px"></i>Start (sleep)
+              </label>
+              <input id="quietStart" type="time" class="user-search-input" style="width:100%;padding:10px 12px" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;color:var(--u-muted);display:block;margin-bottom:6px">
+                <i class="fa-solid fa-sun" style="margin-right:4px"></i>End (wake up)
+              </label>
+              <input id="quietEnd" type="time" class="user-search-input" style="width:100%;padding:10px 12px" />
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--u-muted);margin:8px 0 0">Leave blank to disable. Wraps midnight (e.g. 22:00 – 07:00).</p>
+          <div id="quietPreview" style="margin-top:10px;font-size:13px;font-weight:600;color:#0891b2"></div>
+
+          <!-- Quick presets -->
+          <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+            <span style="font-size:12px;font-weight:700;color:var(--u-muted);align-self:center">Quick set:</span>
+            <button type="button" class="quiet-preset" data-start="22:00" data-end="07:00" style="padding:4px 10px;border-radius:7px;border:1.5px solid var(--u-border);background:var(--u-surface-2);font-size:12px;font-weight:700;cursor:pointer">10 PM – 7 AM</button>
+            <button type="button" class="quiet-preset" data-start="23:00" data-end="06:00" style="padding:4px 10px;border-radius:7px;border:1.5px solid var(--u-border);background:var(--u-surface-2);font-size:12px;font-weight:700;cursor:pointer">11 PM – 6 AM</button>
+            <button type="button" class="quiet-preset" data-start="00:00" data-end="08:00" style="padding:4px 10px;border-radius:7px;border:1.5px solid var(--u-border);background:var(--u-surface-2);font-size:12px;font-weight:700;cursor:pointer">Midnight – 8 AM</button>
+            <button type="button" class="quiet-preset" data-start="" data-end="" style="padding:4px 10px;border-radius:7px;border:1.5px solid var(--u-border);background:var(--u-surface-2);font-size:12px;font-weight:700;cursor:pointer;color:#991b1b">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next reminders -->
+      <div class="user-card" style="margin-bottom:14px">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-clock" aria-hidden="true"></i> Next reminders</h2>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="upcomingHours" class="user-search-input" style="width:110px;padding:6px 10px;font-size:12px">
+              <option value="2">Next 2h</option>
+              <option value="4" selected>Next 4h</option>
+              <option value="8">Next 8h</option>
+              <option value="24">Next 24h</option>
+            </select>
+            <button class="user-btn user-btn--outline" id="btnRefreshUpcoming" type="button" style="font-size:12px;padding:5px 10px">
+              <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <div id="upcomingPreview" style="padding:14px 16px">
+          <p style="color:var(--u-muted);font-size:13px"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>
+        </div>
+      </div>
+
+      <!-- Notification history -->
+      <div class="user-card" style="margin-bottom:14px">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-history" aria-hidden="true"></i> Recent notification log</h2>
+          <span style="font-size:12px;color:var(--u-muted)">Last 10 reminders sent</span>
+        </div>
+        <div id="notifHistory" style="padding:14px 16px">
+          <p style="color:var(--u-muted);font-size:13px"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>
+        </div>
+      </div>
+
+      <!-- Save -->
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+        <button class="user-btn user-btn--primary" type="button" id="btnSaveNotif" style="padding:12px 28px;font-size:15px">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save preferences
+        </button>
+        <div id="notifMsg" class="user-msg" role="status"></div>
       </div>
     </main>
   </div>
+
+  <style>
+    .notif-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:16px; }
+    @media(max-width:600px){ .notif-grid{ grid-template-columns:1fr; } }
+    .notif-channel-card {
+      background: var(--u-surface); border: 1.5px solid var(--u-border);
+      border-radius: 14px; padding: 16px; display: flex; flex-direction: column;
+      gap: 8px; transition: border-color .2s, box-shadow .2s, transform .15s;
+    }
+    .notif-channel-card:hover { border-color: var(--u-teal); box-shadow: 0 4px 16px rgba(8,145,178,.1); transform: translateY(-1px); }
+    .notif-channel-card--always { border-color: #bfdbfe; background: linear-gradient(135deg,#eff6ff,#f0f9ff); }
+    .notif-channel-card__icon { width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem; }
+    .notif-channel-card__title { font-size:14px;font-weight:800;color:var(--u-text); }
+    .notif-channel-card__desc  { font-size:12px;color:var(--u-muted);line-height:1.4;flex:1; }
+    .notif-channel-card__badge { font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block; }
+    .notif-channel-card__badge--on { background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0; }
+    .notif-toggle-wrap { display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:4px; }
+    .notif-toggle-input { position:absolute;opacity:0;width:0;height:0; }
+    .notif-toggle-track { width:44px;height:24px;border-radius:999px;background:#cbd5e1;position:relative;flex-shrink:0;transition:background .2s; }
+    .notif-toggle-track::after { content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .2s; }
+    .notif-toggle-input:checked + .notif-toggle-track { background:var(--u-teal); }
+    .notif-toggle-input:checked + .notif-toggle-track::after { transform:translateX(20px); }
+    .notif-toggle-label { font-size:12px;font-weight:700;color:var(--u-muted); }
+    .notif-toggle-input:checked ~ .notif-toggle-label { color:var(--u-teal-dark); }
+    .notif-log-item { display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--u-border);font-size:13px; }
+    .notif-log-item:last-child { border-bottom:none; }
+    .notif-log-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0; }
+  </style>
 
   <script src="/common.js"></script>
   <script src="/user-common.js"></script>

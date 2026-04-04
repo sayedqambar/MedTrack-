@@ -78,6 +78,14 @@ public class User {
     @Column(name = "avatar_url", length = 200)
     private String avatarUrl;
 
+    /** IANA timezone ID, e.g. "Asia/Karachi", "America/New_York". Defaults to UTC. */
+    @Column(name = "timezone", length = 50)
+    private String timezone = "UTC";
+
+    /** Read-only share token for caregiver access — null means sharing disabled. */
+    @Column(name = "share_token", length = 64, unique = true)
+    private String shareToken;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Medicine> medicines;
     

@@ -25,4 +25,9 @@ public class MedicineResponse {
     private Boolean isHighRisk;
     private Boolean requiresConfirmation;
     private String warningMessage;
+    private String category;
+    private String doctorNotes;
+    private Integer quantity;
+    private String refillDate; // calculated: startDate + (quantity / dailyDoses)
+    private boolean refillDueSoon; // true if refill needed within refillReminderDays
 }

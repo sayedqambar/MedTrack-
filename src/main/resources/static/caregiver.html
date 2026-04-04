@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Caregiver View — MedTrack</title>
+  <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    body { background: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
+    .cg-wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+    .cg-header { background: linear-gradient(135deg, #0f2744, #0891b2); border-radius: 14px; padding: 28px 32px; color: #fff; margin-bottom: 24px; }
+    .cg-header h1 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; }
+    .cg-header p  { margin: 0; opacity: .75; font-size: 14px; }
+    .cg-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; margin-bottom: 14px; }
+    .cg-table-wrap { background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(15,39,68,.1); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { background: #0f2744; color: #bae6fd; padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f0f9ff; }
+    .tag--risk { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    .tag--safe { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    .cg-empty { text-align: center; padding: 48px 20px; color: #64748b; }
+    .cg-error { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 16px; color: #991b1b; margin-bottom: 20px; }
+    .cg-footer { text-align: center; margin-top: 24px; font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="cg-wrap">
+    <div id="errorBox" class="cg-error" style="display:none"></div>
+    <div id="content" style="display:none">
+      <div class="cg-header">
+        <div class="cg-badge"><i class="fa-solid fa-eye"></i> Read-only caregiver view</div>
+        <h1><i class="fa-solid fa-pills"></i> <span id="patientName"></span>'s Medicines</h1>
+        <p>This is a shared read-only view. You cannot make changes.</p>
+      </div>
+      <div class="cg-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><i class="fa-solid fa-capsules"></i> Medicine</th>
+              <th><i class="fa-solid fa-weight-scale"></i> Dosage</th>
+              <th><i class="fa-solid fa-repeat"></i> Frequency</th>
+              <th><i class="fa-solid fa-bell"></i> Times</th>
+              <th><i class="fa-solid fa-triangle-exclamation"></i> Risk</th>
+            </tr>
+          </thead>
+          <tbody id="medTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="cg-footer">MedTrack &mdash; Not a substitute for medical advice</div>
+  </div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var token = params.get("token");
+      if (!token) { showError("No share token provided."); return; }
+
+      fetch("/api/caregiver/view/" + token)
+        .then(function (r) { if (!r.ok) throw new Error("Invalid or expired share link."); return r.json(); })
+        .then(function (data) {
+          document.getElementById("patientName").textContent = data.patientName || "Patient";
+          var tbody = document.getElementById("medTableBody");
+          var meds = data.medicines || [];
+          if (!meds.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="cg-empty"><i class="fa-solid fa-pills" style="font-size:2rem;opacity:.3;display:block;margin-bottom:8px"></i>No medicines added yet.</td></tr>';
+          } else {
+            meds.forEach(function (m) {
+              var tr = document.createElement("tr");
+              tr.innerHTML =
+                "<td><strong>" + esc(m.name) + "</strong></td>" +
+                "<td>" + (m.dosage || "") + " " + esc(m.dosageUnit || "") + "</td>" +
+                "<td>" + esc(m.frequency || "") + "</td>" +
+                "<td>" + esc((m.reminderTimes || []).join(", ") || "—") + "</td>" +
+                "<td>" + (m.isHighRisk ? '<span class="tag--risk">HIGH RISK</span>' : '<span class="tag--safe">SAFE</span>') + "</td>";
+              tbody.appendChild(tr);
+            });
+          }
+          document.getElementById("content").style.display = "block";
+        })
+        .catch(function (e) { showError(e.message); });
+
+      function showError(msg) {
+        var el = document.getElementById("errorBox");
+        el.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> ' + msg;
+        el.style.display = "block";
+      }
+      function esc(s) {
+        return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      }
+    })();
+  </script>
+</body>
+</html>

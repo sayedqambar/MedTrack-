@@ -1,19 +1,14 @@
 package com.medtrack.service;
 
 import com.medtrack.entity.Medicine;
-import com.medtrack.entity.ReminderNotificationLog;
 import com.medtrack.entity.User;
-import com.medtrack.repository.ReminderNotificationLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Service;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -25,7 +20,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
@@ -37,13 +31,24 @@ public class ReminderNotificationService {
     private static final DateTimeFormatter SLOT_TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     private final JavaMailSender mailSender;
-    private final ReminderNotificationLogRepository logRepository;
 
     @Value("${spring.mail.username:}")
     private String mailFrom;
 
     @Value("${reminder.notifications.email.enabled:true}")
     private boolean emailEnabled;
+
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        if (emailEnabled && (mailFrom == null || mailFrom.isBlank())) {
+            log.error("EMAIL REMINDERS ARE ENABLED but spring.mail.username is not set! " +
+                "Set GMAIL_USERNAME and GMAIL_APP_PASSWORD environment variables.");
+        } else if (emailEnabled) {
+            log.info("Email reminders enabled — sending from {}", mailFrom);
+        } else {
+            log.info("Email reminders DISABLED (reminder.notifications.email.enabled=false)");
+        }
+    }
 
     @Value("${reminder.notifications.sms.enabled:false}")
     private boolean smsEnabled;
@@ -58,88 +63,57 @@ public class ReminderNotificationService {
     private String twilioFromPhone;
 
     /**
-     * Sends email and/or SMS, then persists {@link ReminderNotificationLog} rows for each medicine
-     * so the same slot is not notified twice.
-     * Respects per-user notification preferences (channels, quiet hours).
+     * Sends email and/or SMS. Duplicate prevention is handled by the caller
+     * (ReminderService.filterAlreadyNotified). This method is @Async so SMTP
+     * does not block the scheduler thread.
+     * All data is passed as plain values — no JPA entities — to avoid
+     * LazyInitializationException across thread boundaries.
      */
     @Async
-    @Transactional
     public void notifyUserForMedicines(User user, List<Medicine> medicinesDueThisSlot, LocalDate date, LocalTime timeSlot) {
+        // Eagerly read all fields we need from the entity before any async boundary
+        String username       = user.getUsername();
+        String email          = user.getEmail();
+        String phoneNumber    = user.getPhoneNumber();
+        boolean emailEnabled2 = emailEnabled && Boolean.TRUE.equals(user.getNotifEmailEnabled());
+        boolean smsEnabled2   = smsEnabled   && Boolean.TRUE.equals(user.getNotifSmsEnabled());
+        String quietStart     = user.getQuietHoursStart();
+        String quietEnd       = user.getQuietHoursEnd();
+
         if (!emailEnabled && !smsEnabled) {
             log.debug("Reminder notifications skipped (email and SMS both disabled globally)");
             return;
         }
 
-        // Per-user quiet hours check
-        if (isQuietHour(user, timeSlot)) {
-            log.debug("Quiet hours active for user {} at {} — skipping notification", user.getUsername(), timeSlot);
+        if (isQuietHour(quietStart, quietEnd, timeSlot)) {
+            log.debug("Quiet hours active for user {} at {} — skipping notification", username, timeSlot);
             return;
         }
 
-        boolean userEmailEnabled = emailEnabled && Boolean.TRUE.equals(user.getNotifEmailEnabled());
-        boolean userSmsEnabled   = smsEnabled   && Boolean.TRUE.equals(user.getNotifSmsEnabled());
+        if (!emailEnabled2 && !smsEnabled2) {
+            log.debug("User {} has all notification channels disabled", username);
+            return;
+        }
 
         String slotKey = date + "T" + SLOT_TIME.format(timeSlot);
 
-        List<Medicine> pending = new ArrayList<>();
-        for (Medicine m : medicinesDueThisSlot) {
-            if (!logRepository.existsByMedicineIdAndSlotKey(m.getMedicineId(), slotKey)) {
-                pending.add(m);
-            }
-        }
-        if (pending.isEmpty()) {
-            log.debug("No pending reminder notifications for user {} at slot {}", user.getUsername(), slotKey);
-            return;
-        }
-
-        boolean emailSent = false;
-        if (userEmailEnabled) {
-            emailSent = sendReminderEmail(user, pending, timeSlot);
-            if (emailSent) {
-                log.info("Reminder email sent successfully to {} for {} medicine(s) at {}",
-                    user.getEmail(), pending.size(), slotKey);
+        if (emailEnabled2) {
+            if (email == null || email.isBlank()) {
+                log.warn("Cannot send reminder email — user {} has no email address", username);
+            } else {
+                boolean sent = sendReminderEmail(username, email, medicinesDueThisSlot, timeSlot);
+                if (sent) log.info("Reminder email sent to {} for {} medicine(s) at {}", email, medicinesDueThisSlot.size(), slotKey);
+                else      log.warn("Reminder email FAILED for {} at {}", email, slotKey);
             }
         }
 
-        boolean smsSent = false;
-        if (userSmsEnabled && user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank()) {
-            smsSent = sendReminderSms(user, pending, timeSlot);
-            if (smsSent) {
-                log.info("Reminder SMS sent successfully to {} for {} medicine(s) at {}",
-                    user.getPhoneNumber(), pending.size(), slotKey);
-            }
-        } else if (userSmsEnabled) {
-            log.debug("SMS reminders enabled but user {} has no phone number — skipping SMS", user.getUsername());
+        if (smsEnabled2 && phoneNumber != null && !phoneNumber.isBlank()) {
+            boolean sent = sendReminderSms(phoneNumber, medicinesDueThisSlot, timeSlot);
+            if (sent) log.info("Reminder SMS sent to {} for {} medicine(s) at {}", phoneNumber, medicinesDueThisSlot.size(), slotKey);
         }
-
-        boolean anyChannelSucceeded = false;
-        if (userEmailEnabled && emailSent) {
-            anyChannelSucceeded = true;
-        }
-        if (userSmsEnabled && user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank() && smsSent) {
-            anyChannelSucceeded = true;
-        }
-
-        if (!anyChannelSucceeded) {
-            if (userEmailEnabled || (userSmsEnabled && user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank())) {
-                log.warn("Reminder notification delivery failed for user {} at {} — emailEnabled={} emailOk={} smsEnabled={} smsOk={}",
-                    user.getUsername(), slotKey, userEmailEnabled, emailSent, userSmsEnabled, smsSent);
-            }
-            return;
-        }
-
-        for (Medicine m : pending) {
-            ReminderNotificationLog row = new ReminderNotificationLog();
-            row.setMedicineId(m.getMedicineId());
-            row.setUserId(user.getUserId());
-            row.setSlotKey(slotKey);
-            logRepository.save(row);
-        }
-        log.info("Reminder notification log saved for user {} — {} medicine(s) at {}",
-            user.getUsername(), pending.size(), slotKey);
     }
 
-    private boolean sendReminderEmail(User user, List<Medicine> medicines, LocalTime timeSlot) {
+    private boolean sendReminderEmail(String username, String toEmail, List<Medicine> medicines, LocalTime timeSlot) {
         String timeLabel = SLOT_TIME.format(timeSlot);
 
         // ── Build medicine rows ──────────────────────────────────
@@ -174,7 +148,7 @@ public class ReminderNotificationService {
 
             // Body
             + "<tr><td style='background:#ffffff;padding:28px 32px'>"
-            + "<p style='margin:0 0 20px;color:#334155;font-size:15px'>Hi <strong>" + escHtml(user.getUsername()) + "</strong>,</p>"
+            + "<p style='margin:0 0 20px;color:#334155;font-size:15px'>Hi <strong>" + escHtml(username) + "</strong>,</p>"
             + "<p style='margin:0 0 20px;color:#475569;font-size:14px;line-height:1.6'>It's time to take your medicine. Here's what's scheduled for <strong>" + timeLabel + "</strong> today:</p>"
 
             // Medicine table
@@ -202,7 +176,7 @@ public class ReminderNotificationService {
         try {
             jakarta.mail.internet.MimeMessage mimeMsg = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMsg, false, "UTF-8");
-            helper.setTo(user.getEmail());
+            helper.setTo(toEmail);
             if (mailFrom != null && !mailFrom.isBlank()) {
                 helper.setFrom(mailFrom, "MedTrack Reminders");
             }
@@ -211,7 +185,7 @@ public class ReminderNotificationService {
             mailSender.send(mimeMsg);
             return true;
         } catch (Exception e) {
-            log.error("Reminder email failed for {}: {} — {}", user.getEmail(), e.getClass().getSimpleName(), e.getMessage());
+            log.error("Reminder email failed for {}: {} — {}", toEmail, e.getClass().getSimpleName(), e.getMessage());
             return false;
         }
     }
@@ -222,43 +196,34 @@ public class ReminderNotificationService {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
-    private boolean sendReminderSms(User user, List<Medicine> medicines, LocalTime timeSlot) {
+    private boolean sendReminderSms(String phoneNumber, List<Medicine> medicines, LocalTime timeSlot) {
         if (twilioAccountSid == null || twilioAccountSid.isBlank()
             || twilioAuthToken == null || twilioAuthToken.isBlank()
             || twilioFromPhone == null || twilioFromPhone.isBlank()) {
-            log.error("SMS reminders enabled but Twilio credentials are incomplete (twilio.account.sid, twilio.auth.token, twilio.from.phone)");
+            log.error("SMS reminders enabled but Twilio credentials are incomplete");
             return false;
         }
-
         String timeLabel = SLOT_TIME.format(timeSlot);
         StringBuilder body = new StringBuilder();
         body.append("MedTrack ").append(timeLabel).append(": ");
         for (int i = 0; i < medicines.size(); i++) {
             Medicine m = medicines.get(i);
-            if (i > 0) {
-                body.append("; ");
-            }
+            if (i > 0) body.append("; ");
             body.append(m.getName()).append(" ").append(m.getDosage()).append(m.getDosageUnit())
                 .append(", ").append(m.getFrequency());
         }
         String text = body.length() > 1500 ? body.substring(0, 1497) + "..." : body.toString();
-
-        return sendTwilioSms(user.getPhoneNumber().trim(), text);
+        return sendTwilioSms(phoneNumber.trim(), text);
     }
 
-    /** Returns true if the given time falls within the user's configured quiet hours. */
-    private boolean isQuietHour(User user, LocalTime time) {
-        String qs = user.getQuietHoursStart();
-        String qe = user.getQuietHoursEnd();
-        if (qs == null || qs.isBlank() || qe == null || qe.isBlank()) return false;
+    private boolean isQuietHour(String quietStart, String quietEnd, LocalTime time) {
+        if (quietStart == null || quietStart.isBlank() || quietEnd == null || quietEnd.isBlank()) return false;
         try {
-            LocalTime start = LocalTime.parse(qs);
-            LocalTime end   = LocalTime.parse(qe);
+            LocalTime start = LocalTime.parse(quietStart);
+            LocalTime end   = LocalTime.parse(quietEnd);
             if (start.isBefore(end)) {
-                // e.g. 22:00 – 07:00 wraps midnight; or simple 08:00 – 09:00
                 return !time.isBefore(start) && time.isBefore(end);
             } else {
-                // wraps midnight: quiet from start until midnight, and from midnight until end
                 return !time.isBefore(start) || time.isBefore(end);
             }
         } catch (Exception e) {

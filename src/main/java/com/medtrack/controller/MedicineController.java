@@ -16,7 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/medicines")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+
 public class MedicineController {
     
     private final MedicineService medicineService;

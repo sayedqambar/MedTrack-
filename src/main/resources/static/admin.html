@@ -56,6 +56,57 @@
       <p id="adminMsg" class="admin-msg" role="status" hidden></p>
       <div id="adminToast" class="admin-toast-container" aria-live="polite"></div>
 
+      <!-- Announcement banner -->
+      <div id="announcementBanner" style="display:none;background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff;border-radius:10px;padding:12px 18px;margin-bottom:16px;align-items:center;gap:10px">
+        <i class="fa-solid fa-bullhorn"></i>
+        <span id="announcementText" style="flex:1;font-size:14px;font-weight:600"></span>
+        <button onclick="this.parentElement.style.display='none'" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px">×</button>
+      </div>
+
+      <!-- System health card -->
+      <section class="admin-card" style="margin-bottom:16px">
+        <div class="admin-card__head">
+          <h2><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> System health</h2>
+          <span id="healthServerTime" style="font-size:12px;color:#64748b"></span>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;padding:14px 16px">
+          <div class="admin-stat" style="flex:1;min-width:120px">
+            <div class="admin-stat__icon admin-stat__icon--blue"><i class="fa-solid fa-bell"></i></div>
+            <span class="admin-stat__value" id="healthReminders">—</span>
+            <span class="admin-stat__label">Reminders today</span>
+          </div>
+          <div class="admin-stat" style="flex:1;min-width:120px">
+            <div class="admin-stat__icon admin-stat__icon--green"><i class="fa-solid fa-pills"></i></div>
+            <span class="admin-stat__value" id="healthTaken">—</span>
+            <span class="admin-stat__label">Doses taken today</span>
+          </div>
+          <div class="admin-stat" style="flex:1;min-width:120px">
+            <div class="admin-stat__icon admin-stat__icon--green"><i class="fa-solid fa-percent"></i></div>
+            <span class="admin-stat__value" id="healthAdherence">—</span>
+            <span class="admin-stat__label">Today's adherence</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Announcement composer -->
+      <section class="admin-card" style="margin-bottom:16px">
+        <div class="admin-card__head">
+          <h2><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Broadcast announcement</h2>
+        </div>
+        <div style="padding:14px 16px;display:flex;gap:10px;align-items:flex-end">
+          <textarea id="announcementInput" rows="2" placeholder="Type a message to show all users on their dashboard…"
+            style="flex:1;padding:10px 12px;border-radius:9px;border:1.5px solid #e2e8f0;font-size:14px;resize:vertical;outline:none;font-family:inherit"></textarea>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="admin-btn admin-btn--primary" id="btnSendAnnouncement" type="button">
+              <i class="fa-solid fa-paper-plane"></i> Send
+            </button>
+            <button class="admin-btn admin-btn--ghost" id="btnClearAnnouncement" type="button">
+              <i class="fa-solid fa-xmark"></i> Clear
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section class="admin-grid" aria-label="Aggregate statistics">
         <article class="admin-stat">
           <div class="admin-stat__icon admin-stat__icon--blue"><i class="fa-solid fa-users" aria-hidden="true"></i></div>
@@ -97,6 +148,12 @@
               <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
               <input id="adminUserSearch" type="search" placeholder="Search users…" class="admin-search-input" aria-label="Search users" />
             </div>
+            <select id="adminRoleFilter" class="admin-search-input" style="width:130px;padding-left:10px" aria-label="Filter by role">
+              <option value="">All roles</option>
+              <option value="PATIENT">Patient</option>
+              <option value="CAREGIVER">Caregiver</option>
+              <option value="ADMIN">Admin</option>
+            </select>
             <button type="button" class="admin-btn admin-btn--primary" id="btnRefreshUsers">
               <i class="fa-solid fa-sync" aria-hidden="true"></i> Reload
             </button>
@@ -113,6 +170,8 @@
                 <th><i class="fa-solid fa-capsules" aria-hidden="true"></i> Meds</th>
                 <th><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</th>
                 <th><i class="fa-solid fa-calendar" aria-hidden="true"></i> Joined</th>
+                <th><i class="fa-solid fa-chart-line" aria-hidden="true"></i> 7d adherence</th>
+                <th><i class="fa-solid fa-sliders" aria-hidden="true"></i> Actions</th>
               </tr>
             </thead>
             <tbody id="adminUserBody"></tbody>
@@ -124,6 +183,7 @@
         <div class="admin-card__head">
           <h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Recent reminder logs</h2>
           <div class="admin-actions">
+            <div id="logSummary" style="display:flex;align-items:center;gap:4px"></div>
             <label style="display:flex;align-items:center;gap:10px;color:#0f766e;font-weight:800;">
               <i class="fa-solid fa-list" aria-hidden="true"></i>
               Limit
@@ -136,9 +196,21 @@
                 style="width:96px;padding:10px 12px;border-radius:10px;border:1px solid rgba(14,116,144,.22);outline:none;"
               />
             </label>
+            <select id="logStatusFilter" class="admin-search-input" style="width:120px;padding-left:10px" aria-label="Filter by status">
+              <option value="">All status</option>
+              <option value="taken">Taken only</option>
+              <option value="missed">Missed only</option>
+            </select>
+            <input id="logDateFrom" type="date" class="admin-search-input" style="width:140px" title="From date" />
+            <input id="logDateTo"   type="date" class="admin-search-input" style="width:140px" title="To date" />
             <button type="button" class="admin-btn admin-btn--primary" id="btnRefreshLogs">
-              <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
-              Reload logs
+              <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Reload
+            </button>
+            <button type="button" class="admin-btn admin-btn--primary" id="btnExportCsv" style="background:linear-gradient(135deg,#0891b2,#0e7490)">
+              <i class="fa-solid fa-download" aria-hidden="true"></i> Export CSV
+            </button>
+            <button type="button" class="admin-btn admin-btn--danger" id="btnClearLogs">
+              <i class="fa-solid fa-trash" aria-hidden="true"></i> Clear all logs
             </button>
           </div>
         </div>
@@ -150,6 +222,7 @@
                 <th><i class="fa-solid fa-user" aria-hidden="true"></i> User</th>
                 <th><i class="fa-solid fa-pills" aria-hidden="true"></i> Medicine</th>
                 <th><i class="fa-solid fa-calendar" aria-hidden="true"></i> Slot</th>
+                <th><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Status</th>
                 <th><i class="fa-solid fa-clock" aria-hidden="true"></i> Logged at</th>
               </tr>
             </thead>
@@ -157,7 +230,25 @@
           </table>
         </div>
       </section>
+
+      <!-- Pagination -->
+      <div id="logPagination" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 0">
+        <button class="admin-btn admin-btn--ghost" id="btnLogPrev"><i class="fa-solid fa-chevron-left"></i> Prev</button>
+        <span id="logPageLabel" style="font-size:13px;font-weight:700;color:#64748b">Page 1</span>
+        <button class="admin-btn admin-btn--ghost" id="btnLogNext">Next <i class="fa-solid fa-chevron-right"></i></button>
+      </div>
     </main>
+  </div>
+
+  <!-- User detail modal -->
+  <div id="userDetailModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:20px">
+    <div style="background:#fff;border-radius:16px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.25)">
+      <div style="background:linear-gradient(135deg,#0f2744,#0891b2);padding:20px 24px;border-radius:16px 16px 0 0;display:flex;align-items:center;justify-content:space-between">
+        <h2 style="margin:0;color:#fff;font-size:1.1rem;font-weight:800"><i class="fa-solid fa-user" style="margin-right:8px"></i><span id="modalUsername"></span></h2>
+        <button id="btnCloseModal" style="background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer">×</button>
+      </div>
+      <div id="modalBody" style="padding:20px 24px"></div>
+    </div>
   </div>
 
   <script src="/common.js"></script>

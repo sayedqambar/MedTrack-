@@ -8,6 +8,215 @@
   document.getElementById("btnLogout").addEventListener("click", function () { clearToken(); redirectToLogin(); });
   document.getElementById("btnRefresh").addEventListener("click", refreshMedicines);
 
+  /* ── Time picker ────────────────────────────────────────── */
+  var selectedTimesSet = new Set();
+
+  function renderTimeTags() {
+    var container = document.getElementById("selectedTimes");
+    var hidden    = document.getElementById("reminderTimesHidden");
+    if (!container || !hidden) return;
+    container.innerHTML = "";
+    selectedTimesSet.forEach(function (t) {
+      var tag = document.createElement("span");
+      tag.className = "time-tag";
+      tag.innerHTML = escapeHtml(t) + '<button type="button" class="time-tag__remove" data-t="' + escapeHtml(t) + '" aria-label="Remove ' + escapeHtml(t) + '">×</button>';
+      container.appendChild(tag);
+    });
+    hidden.value = Array.from(selectedTimesSet).join(", ");
+    // Sync quick-btn active states
+    document.querySelectorAll(".time-quick-btn").forEach(function (btn) {
+      btn.classList.toggle("active", selectedTimesSet.has(btn.dataset.time));
+    });
+  }
+
+  function addTime(t) {
+    if (!t || !/^\d{2}:\d{2}$/.test(t)) return;
+    selectedTimesSet.add(t);
+    renderTimeTags();
+  }
+
+  document.querySelectorAll(".time-quick-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var t = btn.dataset.time;
+      if (selectedTimesSet.has(t)) { selectedTimesSet.delete(t); }
+      else { selectedTimesSet.add(t); }
+      renderTimeTags();
+    });
+  });
+
+  var addCustomBtn = document.getElementById("btnAddCustomTime");
+  if (addCustomBtn) {
+    addCustomBtn.addEventListener("click", function () {
+      var inp = document.getElementById("customTimeInput");
+      if (inp && inp.value) { addTime(inp.value); inp.value = ""; }
+    });
+  }
+
+  document.getElementById("selectedTimes") && document.getElementById("selectedTimes").addEventListener("click", function (e) {
+    var btn = e.target.closest(".time-tag__remove");
+    if (btn) { selectedTimesSet.delete(btn.dataset.t); renderTimeTags(); }
+  });
+
+  /* ── Share with caregiver ───────────────────────────────── */
+  var shareBtn = document.getElementById("btnShareCaregiver");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", function () {
+      setBtnLoading(shareBtn, true);
+      apiFetch("/api/caregiver/share-token", { method: "POST" })
+        .then(function (r) {
+          var url = window.location.origin + r.shareUrl;
+          // Use native Web Share API if available (mobile — opens WhatsApp, SMS, email etc.)
+          if (navigator.share) {
+            return navigator.share({
+              title: "My medicine list — MedTrack",
+              text: "Here is my medicine list shared via MedTrack. You can view it as my caregiver.",
+              url: url
+            }).catch(function () {}); // user cancelled — ignore
+          }
+          // Desktop fallback — copy to clipboard
+          if (navigator.clipboard) {
+            return navigator.clipboard.writeText(url).then(function () {
+              showToast("Share link copied to clipboard!", "ok");
+            });
+          }
+          // Last resort — prompt
+          prompt("Copy this link and share with your caregiver:", url);
+        })
+        .catch(function (e) { showToast(e.message || "Failed to generate share link", "err"); })
+        .finally(function () { setBtnLoading(shareBtn, false); });
+    });
+  }
+
+  /* ── Print medicine card ────────────────────────────────── */
+  var printBtn = document.getElementById("btnPrint");
+  if (printBtn) {
+    printBtn.addEventListener("click", function () {
+      if (!allMeds.length) { showToast("No medicines to print.", "warn"); return; }
+      var win = window.open("", "_blank");
+      var rows = allMeds.map(function (m) {
+        return '<tr style="border-bottom:1px solid #e2e8f0">'
+          + '<td style="padding:10px 12px;font-weight:700">' + escapeHtml(m.name || "") + (m.category ? ' <span style="background:#f0f9ff;color:#0891b2;border-radius:4px;padding:1px 6px;font-size:11px">' + escapeHtml(m.category) + '</span>' : '') + '</td>'
+          + '<td style="padding:10px 12px">' + (m.dosage || "") + " " + escapeHtml(m.dosageUnit || "") + '</td>'
+          + '<td style="padding:10px 12px">' + escapeHtml(m.frequency || "") + '</td>'
+          + '<td style="padding:10px 12px">' + (m.reminderTimes || []).join(", ") + '</td>'
+          + '<td style="padding:10px 12px">' + (m.isHighRisk ? '<span style="color:#b91c1c;font-weight:700">⚠ HIGH RISK</span>' : '<span style="color:#15803d">✓ Safe</span>') + '</td>'
+          + '<td style="padding:10px 12px;color:#64748b;font-size:12px">' + escapeHtml(m.doctorNotes || m.sideEffects || "") + '</td>'
+          + '</tr>';
+      }).join("");
+      win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>MedTrack — Medicine List</title>'
+        + '<style>body{font-family:system-ui,sans-serif;margin:32px;color:#0f172a}h1{color:#0f2744;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#0f2744;color:#bae6fd;padding:10px 12px;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em}@media print{button{display:none}}</style>'
+        + '</head><body>'
+        + '<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">'
+        + '<div style="font-size:28px">💊</div>'
+        + '<div><h1 style="margin:0">Medicine List</h1><p style="margin:0;color:#64748b;font-size:13px">Printed: ' + new Date().toLocaleDateString() + ' · MedTrack</p></div>'
+        + '</div>'
+        + '<table><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Times</th><th>Risk</th><th>Notes</th></tr></thead><tbody>' + rows + '</tbody></table>'
+        + '<p style="margin-top:24px;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:12px">MedTrack — Not a substitute for professional medical advice. Always consult your doctor.</p>'
+        + '<button onclick="window.print()" style="margin-top:12px;padding:10px 20px;background:#0891b2;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700">🖨 Print</button>'
+        + '</body></html>');
+      win.document.close();
+    });
+  }
+  document.getElementById("btnExportPdf").addEventListener("click", function () {
+    if (!allMeds.length) { showToast("No medicines to export.", "warn"); return; }
+    var jsPDF = window.jspdf && window.jspdf.jsPDF;
+    if (!jsPDF) { showToast("PDF library not loaded yet, try again.", "err"); return; }
+    var doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    var pageW = doc.internal.pageSize.getWidth();
+    var margin = 14;
+    var y = 20;
+
+    // Header
+    doc.setFillColor(15, 39, 68);
+    doc.rect(0, 0, pageW, 28, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18); doc.setFont("helvetica", "bold");
+    doc.text("MedTrack — Medicine List", margin, 16);
+    doc.setFontSize(9); doc.setFont("helvetica", "normal");
+    doc.text("Generated: " + new Date().toLocaleString(), margin, 23);
+    y = 36;
+
+    // Column headers
+    doc.setTextColor(14, 116, 144);
+    doc.setFontSize(8); doc.setFont("helvetica", "bold");
+    doc.text("MEDICINE", margin, y);
+    doc.text("DOSAGE", 80, y);
+    doc.text("FREQUENCY", 110, y);
+    doc.text("TIMES", 150, y);
+    doc.text("RISK", 185, y);
+    y += 4;
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, y, pageW - margin, y);
+    y += 5;
+
+    // Rows
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    allMeds.forEach(function (m, i) {
+      if (y > 270) { doc.addPage(); y = 20; }
+      if (i % 2 === 0) { doc.setFillColor(248, 250, 252); doc.rect(margin - 2, y - 4, pageW - margin * 2 + 4, 8, "F"); }
+      doc.setTextColor(15, 23, 42);
+      doc.text((m.name || "").slice(0, 28), margin, y);
+      doc.text((m.dosage || "") + " " + (m.dosageUnit || ""), 80, y);
+      doc.text((m.frequency || "").slice(0, 18), 110, y);
+      doc.text(((m.reminderTimes || []).join(", ") || "—").slice(0, 16), 150, y);
+      if (m.isHighRisk) {
+        doc.setTextColor(185, 28, 28); doc.setFont("helvetica", "bold");
+        doc.text("HIGH RISK", 185, y);
+        doc.setFont("helvetica", "normal"); doc.setTextColor(15, 23, 42);
+      } else {
+        doc.setTextColor(4, 120, 87); doc.text("SAFE", 185, y);
+        doc.setTextColor(15, 23, 42);
+      }
+      y += 9;
+    });
+
+    // Footer
+    doc.setFontSize(7); doc.setTextColor(148, 163, 184);
+    doc.text("MedTrack — Not a substitute for medical advice. Always consult your doctor.", margin, 290);
+
+    doc.save("medtrack-medicines-" + new Date().toISOString().slice(0, 10) + ".pdf");
+    showToast("PDF exported!", "ok");
+  });
+
+  /* ── Medicine interaction warnings ─────────────────────── */
+  // Known dangerous pairs (simplified — for demo/hackathon purposes)
+  var INTERACTIONS = [
+    { a: "warfarin",   b: "aspirin",     msg: "Warfarin + Aspirin: increased bleeding risk" },
+    { a: "warfarin",   b: "ibuprofen",   msg: "Warfarin + Ibuprofen: increased bleeding risk" },
+    { a: "metformin",  b: "alcohol",     msg: "Metformin + Alcohol: lactic acidosis risk" },
+    { a: "simvastatin",b: "amiodarone",  msg: "Simvastatin + Amiodarone: myopathy risk" },
+    { a: "ssri",       b: "tramadol",    msg: "SSRI + Tramadol: serotonin syndrome risk" },
+    { a: "lisinopril", b: "potassium",   msg: "Lisinopril + Potassium: hyperkalemia risk" },
+    { a: "digoxin",    b: "amiodarone",  msg: "Digoxin + Amiodarone: digoxin toxicity risk" },
+    { a: "clopidogrel",b: "omeprazole",  msg: "Clopidogrel + Omeprazole: reduced efficacy" }
+  ];
+
+  function checkInteractions(meds) {
+    var names = meds.map(function (m) { return (m.name || "").toLowerCase(); });
+    var warnings = [];
+    INTERACTIONS.forEach(function (pair) {
+      var hasA = names.some(function (n) { return n.indexOf(pair.a) !== -1; });
+      var hasB = names.some(function (n) { return n.indexOf(pair.b) !== -1; });
+      if (hasA && hasB) warnings.push(pair.msg);
+    });
+    return warnings;
+  }
+
+  function showInteractionBanner(warnings) {
+    var existing = document.getElementById("interactionBanner");
+    if (existing) existing.remove();
+    if (!warnings.length) return;
+    var banner = document.createElement("div");
+    banner.id = "interactionBanner";
+    banner.style.cssText = "background:#fef2f2;border:1.5px solid #fecaca;border-radius:10px;padding:12px 16px;margin-bottom:14px;color:#991b1b;font-size:13px;font-weight:600";
+    banner.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;color:#dc2626"></i>'
+      + '<strong>Potential drug interactions detected:</strong><ul style="margin:6px 0 0 18px;padding:0">'
+      + warnings.map(function (w) { return "<li>" + escapeHtml(w) + "</li>"; }).join("")
+      + "</ul>";
+    var listCard = document.querySelector(".user-card:last-of-type");
+    if (listCard) listCard.parentNode.insertBefore(banner, listCard);
+  }
+
   /* ── Toast ─────────────────────────────────────────────── */
   function showToast(msg, kind) {
     var c = document.getElementById("toastContainer");
@@ -38,12 +247,10 @@
   }
 
   /* ── Alarm ──────────────────────────────────────────────── */
-  var lastDueKey = "";
   var alarmCtx = null;
   var alarmOpen = false;
   var modalMedIds = [];
   var takenInModal = new Set();
-  // Map medicineId -> slotKey (each medicine may have its own slot)
   var medSlotKeys = {};
 
   function beep(ctx, t, dur, freq) {
@@ -59,7 +266,16 @@
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       alarmCtx = alarmCtx || new AC();
-      if (alarmCtx.state === "suspended") alarmCtx.resume();
+      if (alarmCtx.state === "suspended") {
+        alarmCtx.resume().then(function () { doBeeps(); });
+      } else {
+        doBeeps();
+      }
+    } catch (e) { console.warn("alarm sound failed", e); }
+  }
+
+  function doBeeps() {
+    try {
       var t = alarmCtx.currentTime;
       for (var i = 0; i < 3; i++) {
         beep(alarmCtx, t, 0.18, 880);
@@ -67,8 +283,14 @@
         beep(alarmCtx, t + 0.6, 0.18, 880);
         t += 1.1;
       }
-    } catch (e) { console.warn("alarm sound failed", e); }
+    } catch (e) { console.warn("beep failed", e); }
   }
+
+  // Unlock audio context on first user interaction
+  document.addEventListener("click", function unlockAudio() {
+    if (alarmCtx && alarmCtx.state === "suspended") alarmCtx.resume();
+    document.removeEventListener("click", unlockAudio);
+  }, { once: true });
 
   function showAlarm(dueAt, meds) {
     var overlay = document.getElementById("alarmOverlay");
@@ -94,14 +316,9 @@
 
       var info = document.createElement("div");
       info.className = "alarm-list__info";
-      info.textContent = (m.name || "Medicine") + " — " + (m.dosage != null ? m.dosage : "") + " " + (m.dosageUnit || "") + " (" + (m.frequency || "") + ")";
-      if (m.isHighRisk) {
-        var badge = document.createElement("span");
-        badge.className = "tag tag--risk";
-        badge.style.cssText = "font-size:11px;margin-left:6px";
-        badge.textContent = "HIGH RISK";
-        info.appendChild(badge);
-      }
+      info.innerHTML = escapeHtml((m.name || "Medicine"))
+        + (m.isHighRisk ? ' <span class="tag tag--risk" style="font-size:10px;margin-left:4px">HIGH RISK</span>' : '')
+        + '<div class="muted">' + escapeHtml((m.dosage != null ? m.dosage : "") + " " + (m.dosageUnit || "") + " · " + (m.frequency || "")) + '</div>';
 
       var btn = document.createElement("button");
       btn.type = "button";
@@ -148,10 +365,19 @@
     });
   }
 
-  function hideAlarm() {
+  var snoozedUntil = 0; // timestamp — don't re-show alarm before this time
+
+  function hideAlarm(snoozed) {
     var o = document.getElementById("alarmOverlay");
     if (o) { o.hidden = true; o.style.display = "none"; }
     alarmOpen = false;
+    if (snoozed) {
+      // Manual dismiss — snooze for 2 minutes so it re-fires next slot
+      snoozedUntil = Date.now() + 2 * 60 * 1000;
+      alarmShownForKey = ""; // allow re-show after snooze
+    }
+    // If called after all taken (snoozed=false), keep alarmShownForKey set
+    // so it doesn't re-fire for the same slot
   }
 
   document.getElementById("alarmTakeAllBtn").addEventListener("click", function () {
@@ -160,31 +386,46 @@
       .forEach(function (b) { b.click(); });
   });
   document.getElementById("alarmStopBtn").addEventListener("click", function (e) {
-    e.preventDefault(); e.stopPropagation(); hideAlarm();
+    e.preventDefault(); e.stopPropagation(); hideAlarm(true);
+  });
+  document.getElementById("alarmSnoozeBtn").addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    snoozedUntil = Date.now() + 10 * 60 * 1000; // 10 minutes
+    alarmShownForKey = "";
+    hideAlarm(false);
+    showToast("Snoozed for 10 minutes", "ok");
   });
   document.getElementById("alarmOverlay").addEventListener("click", function (e) {
-    if (e.target === this) hideAlarm();
+    if (e.target === this) hideAlarm(true);
   });
 
   /* ── Poll for due reminders every 15 seconds ────────────── */
+  var lastDueKey = "";
+  var alarmShownForKey = "";   // tracks which key we already showed the alarm for
+
   function checkDue() {
     apiFetch(API.remindersDueNow, { method: "GET" })
       .then(function (data) {
+        console.log("[MedTrack] due-now poll — serverTime:", data.serverTime, "medicines:", (data.medicines || []).length);
         var meds = data.medicines || [];
+
+        // No medicines due — hide alarm if open
         if (!meds.length) {
           if (alarmOpen) hideAlarm();
+          lastDueKey = "";
           return;
         }
-        // Key includes dueAt + sorted medicine IDs
-        var key = (data.dueAt || "") + "-" + meds.map(function (m) { return m.medicineId; }).sort().join(",");
-        if (key === lastDueKey && alarmOpen) return;
 
-        if (key !== lastDueKey && !alarmOpen) {
-          lastDueKey = key;
+        // Build a stable key from dueAt + sorted medicine IDs
+        var key = (data.dueAt || "") + "|" + meds.map(function (m) { return m.medicineId; }).sort().join(",");
+        lastDueKey = key;
+
+        // Don't show if snoozed
+        if (Date.now() < snoozedUntil) return;
+
+        if (key !== alarmShownForKey) {
+          alarmShownForKey = key;
           playAlarm();
-          showAlarm(data.dueAt, meds);
-        } else if (alarmOpen) {
-          lastDueKey = key;
           showAlarm(data.dueAt, meds);
         }
 
@@ -225,13 +466,17 @@
       reminderTimes: parseTimes(fd.get("reminderTimes") || ""),
       safeDosageMin: fd.get("safeDosageMin") ? Number(fd.get("safeDosageMin")) : null,
       safeDosageMax: fd.get("safeDosageMax") ? Number(fd.get("safeDosageMax")) : null,
-      sideEffects: fd.get("sideEffects") || null
+      sideEffects: fd.get("sideEffects") || null,
+      category: fd.get("category") || null,
+      doctorNotes: fd.get("doctorNotes") || null
     };
     apiFetch(API.medicines, { method: "POST", body: JSON.stringify(payload) })
       .then(function () {
         setMsg(msgEl, "Medicine added.", "ok");
         showToast("Medicine added!", "ok");
         form.reset();
+        selectedTimesSet.clear();
+        renderTimeTags();
         refreshMedicines();
       })
       .catch(function (err) {
@@ -281,7 +526,10 @@
 
       var tdName = document.createElement("td");
       tdName.innerHTML = "<strong>" + escapeHtml(m.name || "") + "</strong>"
-        + "<div class='muted' style='font-size:12px'>" + escapeHtml(m.frequency || "") + "</div>";
+        + "<div class='muted' style='font-size:12px'>" + escapeHtml(m.frequency || "") + "</div>"
+        + (m.category ? "<span style='background:#f0f9ff;color:#0891b2;border:1px solid #bae6fd;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;margin-top:2px;display:inline-block'>" + escapeHtml(m.category) + "</span>" : "")
+        + (m.doctorNotes ? "<div style='font-size:11px;color:#7c3aed;margin-top:2px'><i class='fa-solid fa-user-doctor' style='margin-right:3px'></i>" + escapeHtml(m.doctorNotes.slice(0, 50)) + (m.doctorNotes.length > 50 ? "…" : "") + "</div>" : "")
+        + (m.refillDueSoon ? "<div style='font-size:11px;color:#d97706;font-weight:700;margin-top:2px'><i class='fa-solid fa-box-open' style='margin-right:3px'></i>Refill soon — est. " + escapeHtml(m.refillDate || "") + "</div>" : "");
 
       var tdDosage = document.createElement("td");
       tdDosage.textContent = (m.dosage != null ? m.dosage : "") + " " + (m.dosageUnit || "");
@@ -445,6 +693,9 @@
         var q = document.getElementById("medicineSearch").value;
         renderMedicines(filterMeds(allMeds, q));
         setMsg(msgEl, "");
+        // Check for drug interactions after loading
+        var warnings = checkInteractions(allMeds);
+        showInteractionBanner(warnings);
       })
       .catch(function (e) {
         setMsg(msgEl, e.message, "err");
@@ -455,4 +706,105 @@
   }
 
   refreshMedicines();
+  loadAdherence();
+
+  /* ── Adherence panel ────────────────────────────────────── */
+  function loadAdherence() {
+    apiFetch(API.adherence, { method: "GET" })
+      .then(function (data) {
+        renderAdherenceStats(data);
+        renderAdherenceHeatmap(data.days || []);
+      })
+      .catch(function () {});
+  }
+
+  function renderAdherenceStats(data) {
+    var badge = document.getElementById("adherenceWeeklyBadge");
+    var pct = data.weeklyAdherencePct || 0;
+    var color = pct >= 80 ? "#065f46" : pct >= 50 ? "#92400e" : "#991b1b";
+    var bg    = pct >= 80 ? "#ecfdf5" : pct >= 50 ? "#fffbeb" : "#fef2f2";
+    if (badge) {
+      badge.textContent = pct + "% this week";
+      badge.style.cssText = "background:" + bg + ";color:" + color + ";border-color:" + color + "33;font-size:13px;font-weight:800";
+    }
+    var row = document.getElementById("adhStatsRow");
+    if (!row) return;
+    row.innerHTML = [
+      { value: pct + "%",                     label: "Weekly rate",    icon: "fa-percent" },
+      { value: data.totalTakenLast7Days || 0, label: "Doses taken",    icon: "fa-pills" },
+      { value: (data.currentStreak || 0) + "d", label: "Current streak", icon: "fa-fire" }
+    ].map(function (s) {
+      return '<div class="adh-stat">'
+        + '<div class="adh-stat__value">' + s.value + '</div>'
+        + '<div class="adh-stat__label"><i class="fa-solid ' + s.icon + '" style="margin-right:3px"></i>' + s.label + '</div>'
+        + '</div>';
+    }).join("");
+  }
+
+  function renderAdherenceHeatmap(days) {
+    var wrap = document.getElementById("adhHeatmap");
+    if (!wrap) return;
+    var todayIso = new Date().toISOString().slice(0, 10);
+    wrap.innerHTML = days.map(function (d) {
+      var pct = d.pct || 0;
+      var barClass = pct >= 100 ? "adh-day__bar--full" : pct > 0 ? "adh-day__bar--partial" : "adh-day__bar--none";
+      var barH = Math.max(3, Math.round(pct * 0.6));
+      var dayLabel = new Date(d.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" });
+      var isToday = d.date === todayIso;
+      return '<div class="adh-day' + (isToday ? " adh-day--today" : "") + '">'
+        + '<div class="adh-day__pct">' + pct + '%</div>'
+        + '<div class="adh-day__bar-wrap"><div class="adh-day__bar ' + barClass + '" style="height:' + barH + 'px"></div></div>'
+        + '<div class="adh-day__label">' + dayLabel + '</div>'
+        + '</div>';
+    }).join("");
+  }
 })();
+
+  /* ── AI dosage suggestions ──────────────────────────────── */
+  var DOSAGE_DB = {
+    "metformin":     { min: 500,  max: 2000, unit: "mg", note: "Take with meals" },
+    "aspirin":       { min: 75,   max: 325,  unit: "mg", note: "Take with food or milk" },
+    "warfarin":      { min: 1,    max: 10,   unit: "mg", note: "Take at same time daily" },
+    "lisinopril":    { min: 5,    max: 40,   unit: "mg", note: "May cause dizziness initially" },
+    "atorvastatin":  { min: 10,   max: 80,   unit: "mg", note: "Take in the evening" },
+    "omeprazole":    { min: 20,   max: 40,   unit: "mg", note: "Take 30 min before meals" },
+    "amoxicillin":   { min: 250,  max: 500,  unit: "mg", note: "Complete the full course" },
+    "paracetamol":   { min: 500,  max: 1000, unit: "mg", note: "Max 4g per day" },
+    "ibuprofen":     { min: 200,  max: 400,  unit: "mg", note: "Take with food" },
+    "amlodipine":    { min: 5,    max: 10,   unit: "mg", note: "Take at same time daily" },
+    "simvastatin":   { min: 10,   max: 40,   unit: "mg", note: "Take in the evening" },
+    "losartan":      { min: 25,   max: 100,  unit: "mg", note: "May take 3-6 weeks for full effect" },
+    "levothyroxine": { min: 25,   max: 200,  unit: "mcg", note: "Take on empty stomach" },
+    "insulin":       { min: 4,    max: 100,  unit: "units", note: "Dose varies — consult doctor" },
+    "prednisolone":  { min: 5,    max: 60,   unit: "mg", note: "Take with food" }
+  };
+
+  var nameInput = document.querySelector('input[name="name"]');
+  var suggestionBox = document.createElement("div");
+  suggestionBox.id = "dosageSuggestion";
+  suggestionBox.style.cssText = "display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:8px 12px;font-size:12px;color:#0e7490;margin-top:4px;line-height:1.5";
+
+  if (nameInput) {
+    nameInput.parentNode.appendChild(suggestionBox);
+    nameInput.addEventListener("input", debounce(function () {
+      var val = this.value.trim().toLowerCase();
+      var match = Object.keys(DOSAGE_DB).find(function (k) { return val.indexOf(k) !== -1 || k.indexOf(val) !== -1; });
+      if (match && val.length >= 3) {
+        var d = DOSAGE_DB[match];
+        suggestionBox.innerHTML = '<i class="fa-solid fa-lightbulb" style="margin-right:5px;color:#f59e0b"></i>'
+          + '<strong>Suggested:</strong> ' + d.min + '–' + d.max + ' ' + d.unit
+          + ' &nbsp;·&nbsp; <em>' + d.note + '</em>'
+          + '<br><small style="color:#64748b">Always confirm with your doctor. Pre-filling safe range fields.</small>';
+        suggestionBox.style.display = "block";
+        // Auto-fill safe range
+        var minInput = document.querySelector('input[name="safeDosageMin"]');
+        var maxInput = document.querySelector('input[name="safeDosageMax"]');
+        var unitInput = document.querySelector('input[name="dosageUnit"]');
+        if (minInput && !minInput.value) minInput.value = d.min;
+        if (maxInput && !maxInput.value) maxInput.value = d.max;
+        if (unitInput && !unitInput.value) unitInput.value = d.unit;
+      } else {
+        suggestionBox.style.display = "none";
+      }
+    }, 400));
+  }

@@ -25,7 +25,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/user")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
@@ -178,6 +178,17 @@ public class UserProfileController {
             req.setEmail(profile.getEmail());
             emailOtpService.requestOtp(req);
             return ResponseEntity.ok(new MessageResponse("Verification email sent. Check your inbox."));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
+        }
+    }
+
+    /** Delete own account */
+    @DeleteMapping("/account")
+    public ResponseEntity<?> deleteAccount(Authentication auth) {
+        try {
+            userProfileService.deleteAccount(auth.getName());
+            return ResponseEntity.ok(new MessageResponse("Account deleted."));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
         }

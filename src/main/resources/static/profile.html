@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Profile - MedTrack</title>
   <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/user-shell.css" />
 </head>
 <body class="user-body" data-page="profile">
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-
   <div class="user-shell">
     <aside class="user-sidebar">
       <a class="user-brand" href="/dashboard.html"><img src="/images/medtrack-logo-white.svg" width="200" height="50" alt="MedTrack" style="display:block;width:200px;height:auto" /></a>
@@ -27,7 +27,7 @@
       <div class="user-sidebar__foot"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine companion</div>
     </aside>
 
-    <main class="user-main" style="max-width:760px">
+    <main class="user-main" style="max-width:800px">
       <div class="user-topbar">
         <h1><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</h1>
         <div class="user-topbar-actions">
@@ -38,54 +38,87 @@
         </div>
       </div>
 
-      <!-- Account info -->
-      <div class="user-card">
-        <div class="user-card__head">
-          <h2><i class="fa-solid fa-circle-user" aria-hidden="true"></i> Account info</h2>
-        </div>
-        <div class="user-card__body">
-          <!-- Avatar upload -->
-          <div class="avatar-section">
-            <div class="avatar-wrap" id="avatarWrap">
-              <img id="avatarImg" src="" alt="Profile picture" class="avatar-img" hidden />
-              <div id="avatarInitials" class="avatar-initials"></div>
-              <label class="avatar-edit-btn" for="avatarInput" title="Change photo">
-                <i class="fa-solid fa-camera" aria-hidden="true"></i>
-              </label>
-              <input type="file" id="avatarInput" accept="image/*" style="display:none" aria-label="Upload profile picture" />
+      <!-- Hero card with avatar + stats -->
+      <div class="user-card" style="margin-bottom:14px">
+        <div style="background:linear-gradient(135deg,#0f2744,#0891b2);padding:28px 28px 0;border-radius:14px 14px 0 0">
+          <div style="display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap">
+            <div style="position:relative;flex-shrink:0">
+              <div class="avatar-wrap" id="avatarWrap" style="width:88px;height:88px">
+                <img id="avatarImg" src="" alt="Profile picture" class="avatar-img" hidden />
+                <div id="avatarInitials" class="avatar-initials"></div>
+                <label class="avatar-edit-btn" for="avatarInput" title="Change photo" style="cursor:pointer">
+                  <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                </label>
+                <input type="file" id="avatarInput" accept="image/*" style="display:none" aria-label="Upload profile picture" />
+              </div>
             </div>
-            <div class="avatar-info">
-              <div id="avatarName" style="font-weight:800;font-size:16px;color:var(--u-navy)"></div>
-              <div id="avatarRole" style="font-size:13px;color:var(--u-muted);margin-top:2px"></div>
-              <button id="btnRemoveAvatar" class="user-btn user-btn--danger" type="button" style="margin-top:8px;font-size:12px;padding:4px 10px" hidden>
-                <i class="fa-solid fa-trash" aria-hidden="true"></i> Remove photo
-              </button>
+            <div style="flex:1;padding-bottom:16px;min-width:180px">
+              <div id="avatarName" style="font-size:1.3rem;font-weight:900;color:#fff;line-height:1.2"></div>
+              <div id="avatarRole" style="font-size:13px;color:rgba(255,255,255,.65);margin-top:3px"></div>
+              <div id="avatarMsg" class="user-msg" role="status" style="margin-top:6px;font-size:12px"></div>
             </div>
           </div>
-          <div id="avatarMsg" class="user-msg" role="status" style="margin-top:8px"></div>
-          <hr style="border:none;border-top:1px solid var(--u-border);margin:16px 0 8px" />
-          <div id="profileInfo" class="profile-info-grid">
-            <div class="skeleton-cell" style="width:60%;height:14px;display:block;margin-bottom:8px"></div>
-            <div class="skeleton-cell" style="width:80%;height:14px;display:block;margin-bottom:8px"></div>
-            <div class="skeleton-cell" style="width:50%;height:14px;display:block"></div>
+        </div>
+        <!-- Stats row -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--u-border)">
+          <div style="padding:16px;text-align:center;border-right:1px solid var(--u-border)">
+            <div id="statMeds" style="font-size:1.6rem;font-weight:900;color:var(--u-teal-dark)">—</div>
+            <div style="font-size:11px;color:var(--u-muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em">Medicines</div>
+          </div>
+          <div style="padding:16px;text-align:center;border-right:1px solid var(--u-border)">
+            <div id="statTaken" style="font-size:1.6rem;font-weight:900;color:var(--u-teal-dark)">—</div>
+            <div style="font-size:11px;color:var(--u-muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em">Doses taken</div>
+          </div>
+          <div style="padding:16px;text-align:center">
+            <div id="statStreak" style="font-size:1.6rem;font-weight:900;color:#f97316">—</div>
+            <div style="font-size:11px;color:var(--u-muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em">Day streak</div>
           </div>
         </div>
       </div>
 
+      <!-- Account info -->
+      <div class="user-card" style="margin-bottom:14px">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Account info</h2>
+          <button id="btnRemoveAvatar" class="user-btn user-btn--danger" type="button" style="font-size:12px;padding:5px 12px" hidden>
+            <i class="fa-solid fa-trash" aria-hidden="true"></i> Remove photo
+          </button>
+        </div>
+        <div id="profileInfo" class="profile-info-grid" style="padding:0 1.25rem 1rem">
+          <div class="skeleton-cell" style="width:60%;height:14px;display:block;margin:12px 0 8px"></div>
+          <div class="skeleton-cell" style="width:80%;height:14px;display:block;margin-bottom:8px"></div>
+          <div class="skeleton-cell" style="width:50%;height:14px;display:block"></div>
+        </div>
+      </div>
+
       <!-- Edit profile -->
-      <div class="user-card">
+      <div class="user-card" style="margin-bottom:14px">
         <div class="user-card__head">
           <h2><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit profile</h2>
         </div>
-        <form id="profileForm" class="user-form">
+        <form id="profileForm" class="user-form user-form--two">
           <label><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email
             <input id="profileEmail" name="email" type="email" autocomplete="email" />
           </label>
-          <label><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Mobile (E.164, optional)
+          <label><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Mobile (E.164)
             <input id="profilePhone" name="phoneNumber" type="tel" placeholder="+923001234567" />
           </label>
-          <label><i class="fa-solid fa-cake-candles" aria-hidden="true"></i> Age (optional)
+          <label><i class="fa-solid fa-cake-candles" aria-hidden="true"></i> Age
             <input id="profileAge" name="age" type="number" min="1" max="150" />
+          </label>
+          <label><i class="fa-solid fa-globe" aria-hidden="true"></i> Timezone
+            <select id="profileTimezone" name="timezone" style="width:100%;padding:9px 12px;border-radius:8px;border:1.5px solid var(--u-border);font-size:14px;background:#fff;color:var(--u-text);outline:none">
+              <option value="Asia/Karachi">Asia/Karachi (PKT, UTC+5)</option>
+              <option value="Asia/Kolkata">Asia/Kolkata (IST, UTC+5:30)</option>
+              <option value="Asia/Dubai">Asia/Dubai (GST, UTC+4)</option>
+              <option value="Asia/Riyadh">Asia/Riyadh (AST, UTC+3)</option>
+              <option value="Europe/London">Europe/London (GMT/BST)</option>
+              <option value="Europe/Paris">Europe/Paris (CET, UTC+1)</option>
+              <option value="America/New_York">America/New_York (EST, UTC-5)</option>
+              <option value="America/Chicago">America/Chicago (CST, UTC-6)</option>
+              <option value="America/Los_Angeles">America/Los_Angeles (PST, UTC-8)</option>
+              <option value="UTC">UTC</option>
+            </select>
           </label>
           <div class="user-form__actions">
             <button class="user-btn user-btn--primary" type="submit" id="btnSaveProfile">
@@ -100,18 +133,32 @@
       </div>
 
       <!-- Change password -->
-      <div class="user-card">
+      <div class="user-card" style="margin-bottom:14px">
         <div class="user-card__head">
           <h2><i class="fa-solid fa-lock" aria-hidden="true"></i> Change password</h2>
         </div>
         <form id="passwordForm" class="user-form">
           <label><i class="fa-solid fa-lock" aria-hidden="true"></i> Current password
-            <input name="currentPassword" type="password" required autocomplete="current-password" />
+            <div style="position:relative">
+              <input name="currentPassword" type="password" required autocomplete="current-password" style="padding-right:40px" />
+              <button type="button" class="toggle-pw-btn" data-target="currentPassword" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:13px">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
           </label>
           <label><i class="fa-solid fa-lock-open" aria-hidden="true"></i> New password
-            <input id="profileNewPassword" name="newPassword" type="password" minlength="8" required autocomplete="new-password" />
+            <div style="position:relative">
+              <input id="profileNewPassword" name="newPassword" type="password" minlength="8" required autocomplete="new-password" style="padding-right:40px" />
+              <button type="button" class="toggle-pw-btn" data-target="profileNewPassword" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:13px">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+            <!-- Inline strength bar -->
+            <div class="pw-strength-bar" style="height:3px;border-radius:4px;background:#e2e8f0;overflow:hidden;margin-top:5px">
+              <div class="pw-strength-bar__fill" id="pwStrengthFill" style="height:100%;border-radius:4px;transition:width .3s,background .3s;width:0%"></div>
+            </div>
+            <div id="pwStrengthLabel" style="font-size:11px;font-weight:700;margin-top:3px;transition:color .3s"></div>
           </label>
-          <div id="pwStrength" class="pw-strength" aria-live="polite"></div>
           <label><i class="fa-solid fa-lock-open" aria-hidden="true"></i> Confirm new password
             <input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password" />
           </label>
@@ -123,12 +170,28 @@
           <div id="passwordMsg" class="user-msg" role="status"></div>
         </form>
       </div>
+
+      <!-- Danger zone -->
+      <div class="user-card" style="margin-bottom:24px;border-color:#fecaca">
+        <div class="user-card__head" style="background:#fef2f2;border-color:#fecaca">
+          <h2 style="color:#b91c1c"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Danger zone</h2>
+        </div>
+        <div style="padding:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:#0f172a">Delete account</div>
+            <div style="font-size:13px;color:#64748b">Permanently delete your account and all medicines. This cannot be undone.</div>
+          </div>
+          <button id="btnDeleteAccount" class="user-btn user-btn--danger" type="button">
+            <i class="fa-solid fa-trash" aria-hidden="true"></i> Delete my account
+          </button>
+        </div>
+      </div>
+
     </main>
   </div>
 
   <script src="/common.js"></script>
   <script src="/user-common.js"></script>
-  <script src="/pw-strength.js"></script>
   <script src="/pages/profile.js"></script>
   <script src="/chatbot.js"></script>
 </body>

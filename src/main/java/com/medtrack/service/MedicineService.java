@@ -38,6 +38,10 @@ public class MedicineService {
         medicine.setSafeDosageMin(request.getSafeDosageMin());
         medicine.setSafeDosageMax(request.getSafeDosageMax());
         medicine.setSideEffects(request.getSideEffects());
+        medicine.setCategory(request.getCategory());
+        medicine.setDoctorNotes(request.getDoctorNotes());
+        medicine.setQuantity(request.getQuantity());
+        if (request.getRefillReminderDays() != null) medicine.setRefillReminderDays(request.getRefillReminderDays());
         
         // Validate dosage and set high-risk flag
         validateDosage(medicine);
@@ -66,6 +70,10 @@ public class MedicineService {
         medicine.setSafeDosageMin(request.getSafeDosageMin());
         medicine.setSafeDosageMax(request.getSafeDosageMax());
         medicine.setSideEffects(request.getSideEffects());
+        medicine.setCategory(request.getCategory());
+        medicine.setDoctorNotes(request.getDoctorNotes());
+        medicine.setQuantity(request.getQuantity());
+        if (request.getRefillReminderDays() != null) medicine.setRefillReminderDays(request.getRefillReminderDays());
         
         // Validate dosage and set high-risk flag
         validateDosage(medicine);
@@ -171,6 +179,21 @@ public class MedicineService {
         response.setIsHighRisk(medicine.getIsHighRisk());
         response.setRequiresConfirmation(medicine.getRequiresConfirmation());
         response.setWarningMessage(buildWarningMessage(medicine));
+        response.setCategory(medicine.getCategory());
+        response.setDoctorNotes(medicine.getDoctorNotes());
+        response.setQuantity(medicine.getQuantity());
+        // Calculate refill date if quantity is set
+        if (medicine.getQuantity() != null && medicine.getQuantity() > 0 && medicine.getReminderTimes() != null) {
+            int dailyDoses = medicine.getReminderTimes().size();
+            if (dailyDoses > 0) {
+                int daysSupply = medicine.getQuantity() / dailyDoses;
+                java.time.LocalDate refillDate = medicine.getStartDate().plusDays(daysSupply);
+                response.setRefillDate(refillDate.toString());
+                int daysUntilRefill = (int) java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), refillDate);
+                int reminderDays = medicine.getRefillReminderDays() != null ? medicine.getRefillReminderDays() : 3;
+                response.setRefillDueSoon(daysUntilRefill <= reminderDays && daysUntilRefill >= 0);
+            }
+        }
         return response;
     }
 }

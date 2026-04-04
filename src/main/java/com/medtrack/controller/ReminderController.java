@@ -1,8 +1,11 @@
 package com.medtrack.controller;
 
 import com.medtrack.service.ReminderService;
+import com.medtrack.service.ReminderNotificationService;
 import com.medtrack.service.MedicineTakenService;
 import com.medtrack.service.UserService;
+import com.medtrack.entity.Medicine;
+import com.medtrack.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -18,10 +21,11 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/reminders")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+
 public class ReminderController {
     
     private final ReminderService reminderService;
+    private final ReminderNotificationService reminderNotificationService;
     private final UserService userService;
     private final MedicineTakenService medicineTakenService;
     
@@ -31,7 +35,6 @@ public class ReminderController {
             Long userId = getUserIdFromAuthentication(authentication);
             LocalDate today = LocalDate.now();
             LocalTime nowTruncated = LocalTime.now().withSecond(0).withNano(0);
-
             List<com.medtrack.entity.Medicine> list = reminderService.getMedicinesDueNow(userId);
 
             // Build one response entry per matching reminder slot (not per current clock minute).
@@ -82,6 +85,7 @@ public class ReminderController {
             return ResponseEntity.ok(Map.of(
                 "dueAt", primaryDueAt,
                 "slotKey", primarySlotKey,
+                "serverTime", nowTruncated.toString(),
                 "medicines", pending
             ));
         } catch (Exception e) {
@@ -128,6 +132,27 @@ public class ReminderController {
         }
     }
     
+    /** Sends a test reminder email immediately to the logged-in user. */
+    @PostMapping("/test-email")
+    public ResponseEntity<?> sendTestEmail(Authentication authentication) {
+        try {
+            User user = userService.getUserByUsername(authentication.getName());
+            // Build a fake medicine list for the test
+            Medicine fake = new Medicine();
+            fake.setMedicineId(-1L);
+            fake.setName("Metformin (test)");
+            fake.setDosage(500.0);
+            fake.setDosageUnit("mg");
+            fake.setFrequency("Twice daily");
+            fake.setIsHighRisk(false);
+            reminderNotificationService.notifyUserForMedicines(
+                user, java.util.List.of(fake), LocalDate.now(), LocalTime.now());
+            return ResponseEntity.ok(Map.of("message", "Test email queued for " + user.getEmail()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
+        }
+    }
+
     private Long getUserIdFromAuthentication(Authentication authentication) {
         String username = authentication.getName();
         return userService.getUserByUsername(username).getUserId();

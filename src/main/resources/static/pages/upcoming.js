@@ -53,7 +53,13 @@
   }
 
   // ── helpers ────────────────────────────────────────────────
-  function toIso(d) { return d.toISOString().slice(0, 10); }
+  function toIso(d) {
+    // Use local date parts to avoid UTC offset shifting the date
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
   function addDays(d, n) { var r = new Date(d); r.setDate(r.getDate() + n); return r; }
   function fmtDay(iso) {
     var d = new Date(iso + "T00:00:00");

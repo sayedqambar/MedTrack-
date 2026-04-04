@@ -46,7 +46,8 @@ public class SecurityConfig {
                     "/upcoming.html", "/taken-history.html",
                     "/forgot-password.html", "/reset-password.html",
                     "/profile.html", "/notifications.html",
-                    "/oauth2/callback.html",     // OAuth2 token handoff page
+                    "/caregiver.html",               // public caregiver view
+                    "/oauth2/callback.html",
                     "/style.css", "/user-shell.css", "/app.js",
                     "/common.js", "/chatbot.js", "/pw-strength.js", "/user-common.js", "/favicon.ico",
                     "/images/**", "/avatars/**", "/pages/**"
@@ -54,6 +55,8 @@ public class SecurityConfig {
                 // Public API
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/disclaimer/**").permitAll()
+                .requestMatchers("/api/caregiver/view/**").permitAll()
+                .requestMatchers("/api/admin/announcement").permitAll()
                 .anyRequest().authenticated()
             )
             // Keep JWT stateless for API calls

@@ -52,7 +52,7 @@ public class Medicine {
     @Column(name = "end_date")
     private LocalDate endDate;
     
-    @ElementCollection
+    @ElementCollection(fetch = jakarta.persistence.FetchType.EAGER)
     @CollectionTable(name = "medicine_times", joinColumns = @JoinColumn(name = "medicine_id"))
     @Column(name = "reminder_time")
     private List<LocalTime> reminderTimes = new ArrayList<>();
@@ -65,6 +65,18 @@ public class Medicine {
     
     @Column(name = "side_effects", columnDefinition = "TEXT")
     private String sideEffects;
+
+    @Column(name = "category", length = 50)
+    private String category;
+
+    @Column(name = "doctor_notes", columnDefinition = "TEXT")
+    private String doctorNotes;
+
+    @Column(name = "quantity")
+    private Integer quantity; // total pills/doses in current supply
+
+    @Column(name = "refill_reminder_days")
+    private Integer refillReminderDays = 3; // alert N days before running out // e.g. "take with food", "avoid sunlight"
     
     @Column(name = "is_high_risk", nullable = false)
     private Boolean isHighRisk = false;

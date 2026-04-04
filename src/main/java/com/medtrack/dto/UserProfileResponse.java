@@ -22,4 +22,7 @@ public class UserProfileResponse {
     private String quietHoursStart;
     private String quietHoursEnd;
     private String avatarUrl;
+    private String timezone;
+    private long medicineCount;
+    private long totalTaken;
 }

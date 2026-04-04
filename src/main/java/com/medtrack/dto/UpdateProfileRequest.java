@@ -14,4 +14,6 @@ public class UpdateProfileRequest {
 
     @Min(value = 1) @Max(value = 150)
     private Integer age;
+
+    private String timezone;
 }

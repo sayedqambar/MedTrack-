@@ -2,43 +2,80 @@
   var form      = document.getElementById("forgotForm");
   var msgEl     = document.getElementById("forgotMsg");
   var submitBtn = document.getElementById("forgotSubmitBtn");
+  var emailWrap = document.getElementById("emailWrap");
   if (!form) return;
 
-  function setBtnLoading(btn, loading) {
-    if (!btn) return;
+  function setBtnLoading(loading) {
+    if (!submitBtn) return;
     if (loading) {
-      btn.setAttribute("aria-busy", "true");
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Sending…';
+      submitBtn.setAttribute("aria-busy", "true");
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="dot-loader"><span></span><span></span><span></span></span>';
     } else {
-      btn.removeAttribute("aria-busy");
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send reset link';
+      submitBtn.removeAttribute("aria-busy");
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send reset link';
     }
+  }
+
+  function shakeEmail() {
+    if (!emailWrap) return;
+    emailWrap.classList.remove("shake");
+    void emailWrap.offsetWidth;
+    emailWrap.classList.add("shake");
+    setTimeout(function () { emailWrap.classList.remove("shake"); }, 500);
+  }
+
+  function showSuccess(email) {
+    // Animate icon flying away then swap to success state
+    var icon = document.getElementById("cardIcon");
+    if (icon) {
+      icon.style.animation = "envelopeFly .5s ease forwards";
+    }
+    setTimeout(function () {
+      form.style.display = "none";
+      var footer = document.getElementById("cardFooter");
+      if (footer) footer.style.display = "none";
+      var title = document.getElementById("cardTitle");
+      var sub   = document.getElementById("cardSub");
+      if (title) title.style.display = "none";
+      if (sub)   sub.style.display   = "none";
+      if (icon)  icon.style.display  = "none";
+
+      var successText = document.getElementById("successText");
+      if (successText) {
+        successText.innerHTML = "If an account exists for <strong>" + escHtml(email) + "</strong>, we've sent a password reset link.";
+      }
+      var successState = document.getElementById("successState");
+      if (successState) successState.classList.add("show");
+    }, 400);
+  }
+
+  function escHtml(s) {
+    return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-
-    var emailInput = form.querySelector('input[name="email"]');
-    var email = emailInput ? emailInput.value.trim() : "";
+    var email = (form.querySelector('input[name="email"]') || {}).value;
+    email = email ? email.trim() : "";
 
     if (!email) {
       msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Please enter your email address.';
-      msgEl.className = "msg msg--err";
+      msgEl.className = "auth-msg auth-msg--err";
+      shakeEmail();
       return;
     }
-
-    // Basic email format check before sending
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Please enter a valid email address.';
-      msgEl.className = "msg msg--err";
+      msgEl.className = "auth-msg auth-msg--err";
+      shakeEmail();
       return;
     }
 
-    msgEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Sending…';
-    msgEl.className = "msg";
-    setBtnLoading(submitBtn, true);
+    msgEl.innerHTML = "";
+    msgEl.className = "auth-msg";
+    setBtnLoading(true);
 
     fetch(API.forgotPassword, {
       method: "POST",
@@ -46,33 +83,21 @@
       body: JSON.stringify({ email: email })
     })
       .then(function (res) {
-        // Always show "check inbox" — never reveal if account exists (security)
-        // Even on 4xx we show the same message (rate limit is the only real error)
         if (res.status === 429) {
           return res.json().then(function (body) {
             msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> '
-              + (body.message || "Too many requests. Please wait a few minutes and try again.");
-            msgEl.className = "msg msg--err";
-            setBtnLoading(submitBtn, false);
+              + (body.message || "Too many requests. Please wait a few minutes.");
+            msgEl.className = "auth-msg auth-msg--err";
+            setBtnLoading(false);
           });
         }
-        // For all other responses (200, 400, 404) show the same success UI
-        form.style.display = "none";
-        msgEl.innerHTML =
-          '<div style="text-align:center;padding:8px 0">'
-          + '<i class="fa-solid fa-envelope-circle-check" style="font-size:2.5rem;color:#0891b2;display:block;margin-bottom:12px"></i>'
-          + '<strong style="font-size:16px;color:#0f2744">Check your inbox</strong>'
-          + '<p style="margin:8px 0 0;color:#475569;font-size:14px">If an account exists for <strong>' + email + '</strong>, we\'ve sent a password reset link. Check your email and click the link to reset your password.</p>'
-          + '<p style="margin:12px 0 0;color:#94a3b8;font-size:13px">The link expires in 20 minutes. Check your spam folder if you don\'t see it.</p>'
-          + '<a href="/login.html" style="display:inline-block;margin-top:16px;color:#0891b2;font-weight:700;font-size:14px;text-decoration:none">'
-          + '<i class="fa-solid fa-arrow-left"></i> Back to login</a>'
-          + '</div>';
-        msgEl.className = "msg msg--ok";
+        showSuccess(email);
       })
       .catch(function () {
-        msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Network error. Please check your connection and try again.';
-        msgEl.className = "msg msg--err";
-        setBtnLoading(submitBtn, false);
+        msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Network error. Please try again.';
+        msgEl.className = "auth-msg auth-msg--err";
+        setBtnLoading(false);
+        shakeEmail();
       });
   });
 })();

@@ -36,4 +36,8 @@ public class MedicineRequest {
     private Double safeDosageMax;
     
     private String sideEffects;
+    private String category;
+    private String doctorNotes;
+    private Integer quantity;
+    private Integer refillReminderDays;
 }

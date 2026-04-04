@@ -6,10 +6,16 @@
   <meta name="theme-color" content="#0f2744" />
   <title>My medicines - MedTrack</title>
   <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MedTrack" />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/user-shell.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 </head>
 <body class="user-body" data-page="dashboard">
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
@@ -54,6 +60,15 @@
           <button id="btnRefresh" class="user-btn user-btn--white" type="button">
             <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
           </button>
+          <button id="btnExportPdf" class="user-btn user-btn--white" type="button" title="Export medicine list as PDF">
+            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Export PDF
+          </button>
+          <button id="btnPrint" class="user-btn user-btn--white" type="button" title="Print medicine list">
+            <i class="fa-solid fa-print" aria-hidden="true"></i> Print
+          </button>
+          <button id="btnShareCaregiver" class="user-btn user-btn--white" type="button" title="Share with a caregiver" style="background:rgba(22,163,74,0.1);color:#15803d;border-color:rgba(22,163,74,0.35)">
+            <i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share
+          </button>
           <button id="btnLogout" class="user-btn user-btn--ghost" type="button">
             <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout
           </button>
@@ -88,8 +103,28 @@
             <label><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> End date (optional)
               <input name="endDate" type="date" />
             </label>
-            <label><i class="fa-solid fa-bell" aria-hidden="true"></i> Reminder times (HH:MM, comma-separated)
-              <input name="reminderTimes" type="text" placeholder="09:00, 14:00, 21:00" required />
+            <label><i class="fa-solid fa-bell" aria-hidden="true"></i> Reminder times
+              <!-- Quick-pick time buttons -->
+              <div class="time-picker-wrap" id="timePickerWrap">
+                <div class="time-quick-btns">
+                  <button type="button" class="time-quick-btn" data-time="06:00">6 AM</button>
+                  <button type="button" class="time-quick-btn" data-time="08:00">8 AM</button>
+                  <button type="button" class="time-quick-btn" data-time="09:00">9 AM</button>
+                  <button type="button" class="time-quick-btn" data-time="12:00">12 PM</button>
+                  <button type="button" class="time-quick-btn" data-time="14:00">2 PM</button>
+                  <button type="button" class="time-quick-btn" data-time="18:00">6 PM</button>
+                  <button type="button" class="time-quick-btn" data-time="20:00">8 PM</button>
+                  <button type="button" class="time-quick-btn" data-time="22:00">10 PM</button>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+                  <input type="time" id="customTimeInput" style="padding:7px 10px;border-radius:8px;border:1.5px solid var(--u-border);font-size:13px;outline:none" />
+                  <button type="button" id="btnAddCustomTime" class="user-btn user-btn--outline" style="padding:6px 12px;font-size:12px">
+                    <i class="fa-solid fa-plus"></i> Add
+                  </button>
+                </div>
+                <div id="selectedTimes" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+                <input type="hidden" name="reminderTimes" id="reminderTimesHidden" required />
+              </div>
             </label>
             <label><i class="fa-solid fa-arrow-down-1-9" aria-hidden="true"></i> Safe min dosage (optional)
               <input name="safeDosageMin" type="number" step="0.01" placeholder="e.g. 250" />
@@ -99,6 +134,27 @@
             </label>
             <label><i class="fa-solid fa-notes-medical" aria-hidden="true"></i> Side effects / notes (optional)
               <textarea name="sideEffects" rows="2" placeholder="Educational notes only"></textarea>
+            </label>
+            <label><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Doctor's instructions (optional)
+              <textarea name="doctorNotes" rows="2" placeholder='e.g. "Take with food", "Avoid sunlight", "Do not crush"'></textarea>
+            </label>
+            <label><i class="fa-solid fa-box" aria-hidden="true"></i> Quantity in pack (optional, for refill alerts)
+              <input name="quantity" type="number" min="1" placeholder="e.g. 30 tablets" />
+            </label>
+            <label><i class="fa-solid fa-tag" aria-hidden="true"></i> Category (optional)
+              <select name="category" style="width:100%;padding:9px 12px;border-radius:8px;border:1.5px solid var(--u-border);font-size:14px;background:#fff;color:var(--u-text);outline:none">
+                <option value="">— Select category —</option>
+                <option value="Blood Pressure">Blood Pressure</option>
+                <option value="Diabetes">Diabetes</option>
+                <option value="Heart">Heart</option>
+                <option value="Pain Relief">Pain Relief</option>
+                <option value="Antibiotic">Antibiotic</option>
+                <option value="Vitamin / Supplement">Vitamin / Supplement</option>
+                <option value="Mental Health">Mental Health</option>
+                <option value="Thyroid">Thyroid</option>
+                <option value="Allergy">Allergy</option>
+                <option value="Other">Other</option>
+              </select>
             </label>
             <div class="user-form__actions">
               <button class="user-btn user-btn--primary" type="submit" id="btnAddMedicine">
@@ -137,22 +193,50 @@
         </div>
       </div>
 
+      <!-- Adherence panel -->
+      <div class="user-card" id="adherenceCard">
+        <div class="user-card__head">
+          <h2><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Weekly adherence</h2>
+          <span id="adherenceWeeklyBadge" class="user-pill" style="font-size:13px"></span>
+        </div>
+        <div class="user-card__body" style="padding:1rem 1.25rem">
+          <div class="adh-stats-row" id="adhStatsRow"></div>
+          <div class="adh-heatmap" id="adhHeatmap"></div>
+        </div>
+      </div>
+
     </main>
   </div>
 
   <!-- Alarm overlay -->
   <div id="alarmOverlay" class="alarm-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="alarmTitle">
-    <div class="alarm-modal">
-      <div class="alarm-modal__header">
-        <div class="alarm-pulse-ring" aria-hidden="true"></div>
-        <i class="fa-solid fa-bell alarm-modal__bell" aria-hidden="true"></i>
+    <div class="alarm-modal-v2">
+      <!-- Animated header -->
+      <div class="alarm-modal-v2__header">
+        <div class="alarm-modal-v2__rings">
+          <div class="alarm-ring alarm-ring--1"></div>
+          <div class="alarm-ring alarm-ring--2"></div>
+          <div class="alarm-ring alarm-ring--3"></div>
+        </div>
+        <div class="alarm-modal-v2__bell-wrap">
+          <i class="fa-solid fa-bell alarm-modal-v2__bell" aria-hidden="true"></i>
+        </div>
+        <h2 class="alarm-modal-v2__title" id="alarmTitle">Medicine Reminder</h2>
+        <p class="alarm-modal-v2__subtitle" id="alarmSubtitle">Time to take your medicine</p>
       </div>
-      <h2 class="alarm-title" id="alarmTitle">Time to take your medicine</h2>
-      <p class="alarm-subtitle muted" id="alarmSubtitle">Reminder</p>
-      <ul id="alarmList" class="alarm-list"></ul>
-      <div class="alarm-actions">
-        <button id="alarmStopBtn" class="btn alarm-btn" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Dismiss</button>
-        <button id="alarmTakeAllBtn" class="btn alarm-btn-all" type="button"><i class="fa-solid fa-check-double" aria-hidden="true"></i> Mark all taken</button>
+      <!-- Medicine list -->
+      <ul id="alarmList" class="alarm-list-v2"></ul>
+      <!-- Actions -->
+      <div class="alarm-modal-v2__actions">
+        <button id="alarmTakeAllBtn" class="alarm-btn-v2 alarm-btn-v2--primary" type="button">
+          <i class="fa-solid fa-check-double" aria-hidden="true"></i> Mark all taken
+        </button>
+        <button id="alarmSnoozeBtn" class="alarm-btn-v2 alarm-btn-v2--snooze" type="button">
+          <i class="fa-solid fa-clock" aria-hidden="true"></i> Snooze 10 min
+        </button>
+        <button id="alarmStopBtn" class="alarm-btn-v2 alarm-btn-v2--ghost" type="button">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i> Dismiss
+        </button>
       </div>
     </div>
   </div>

@@ -18,4 +18,5 @@ public class AdminUserSummaryResponse {
     private Boolean emailVerified;
     private long medicineCount;
     private LocalDateTime createdAt;
+    private int adherence7d; // % of days in last 7 with at least one dose taken
 }

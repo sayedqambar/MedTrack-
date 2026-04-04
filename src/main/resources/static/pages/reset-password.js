@@ -1,115 +1,181 @@
 (function () {
-  var params    = new URLSearchParams(window.location.search);
-  var token     = params.get("token");
+  var params     = new URLSearchParams(window.location.search);
+  var token      = params.get("token");
   var invalidMsg = document.getElementById("invalidTokenMsg");
-  var form      = document.getElementById("resetForm");
-  var msgEl     = document.getElementById("resetMsg");
-  var submitBtn = document.getElementById("resetSubmitBtn");
+  var form       = document.getElementById("resetForm");
+  var msgEl      = document.getElementById("resetMsg");
+  var submitBtn  = document.getElementById("resetSubmitBtn");
+  var cardIcon   = document.getElementById("cardIcon");
+  var cardTitle  = document.getElementById("cardTitle");
+  var cardSub    = document.getElementById("cardSub");
+
+  /* ── Password toggle ── */
+  function initToggle(btnId, iconId, inputId) {
+    var btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var inp  = document.getElementById(inputId);
+      var icon = document.getElementById(iconId);
+      var hide = inp.type === "password";
+      inp.type = hide ? "text" : "password";
+      icon.className = hide ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+    });
+  }
+  initToggle("togglePw1", "togglePw1Icon", "resetNewPassword");
+  initToggle("togglePw2", "togglePw2Icon", "resetConfirmPassword");
+
+  /* ── Inline strength meter ── */
+  var strengthFill  = document.getElementById("strengthFill");
+  var strengthLabel = document.getElementById("strengthLabel");
+  var newPwInput    = document.getElementById("resetNewPassword");
+
+  function calcStrength(pw) {
+    var score = 0;
+    if (pw.length >= 8)  score++;
+    if (pw.length >= 12) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    return score;
+  }
+
+  var STRENGTH = [
+    { label: "",          color: "#e2e8f0", pct: 0   },
+    { label: "Very weak", color: "#dc2626", pct: 20  },
+    { label: "Weak",      color: "#f97316", pct: 40  },
+    { label: "Fair",      color: "#f59e0b", pct: 60  },
+    { label: "Strong",    color: "#16a34a", pct: 80  },
+    { label: "Very strong",color:"#0891b2", pct: 100 }
+  ];
+
+  if (newPwInput) {
+    newPwInput.addEventListener("input", function () {
+      var s = STRENGTH[calcStrength(this.value)];
+      if (strengthFill)  { strengthFill.style.width = s.pct + "%"; strengthFill.style.background = s.color; }
+      if (strengthLabel) { strengthLabel.textContent = s.label; strengthLabel.style.color = s.color; }
+    });
+  }
+
+  /* ── Shake helper ── */
+  function shake(wrapId) {
+    var el = document.getElementById(wrapId);
+    if (!el) return;
+    el.classList.remove("shake");
+    void el.offsetWidth;
+    el.classList.add("shake");
+    setTimeout(function () { el.classList.remove("shake"); }, 500);
+  }
+
+  /* ── Button states ── */
+  function setBtnLoading(loading) {
+    if (!submitBtn) return;
+    if (loading) {
+      submitBtn.setAttribute("aria-busy", "true");
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="dot-loader"><span></span><span></span><span></span></span>';
+    } else {
+      submitBtn.removeAttribute("aria-busy");
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Set new password';
+    }
+  }
 
   function showInvalid(text) {
+    if (cardIcon)  { cardIcon.classList.add("invalid"); cardIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>'; }
+    if (cardTitle) cardTitle.textContent = "Link expired";
+    if (cardSub)   cardSub.textContent   = "This reset link is no longer valid.";
     if (invalidMsg) {
-      invalidMsg.style.display = "block";
       invalidMsg.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> '
-        + (text || "Invalid or expired reset link. Please request a new one.");
+        + (text || "Invalid or expired reset link.")
+        + ' <a href="/forgot-password.html" style="color:#991b1b;font-weight:700">Request a new one</a>.';
+      invalidMsg.style.display = "block";
     }
     if (form) form.style.display = "none";
   }
 
-  function setBtnLoading(btn, loading) {
-    if (!btn) return;
-    if (loading) {
-      btn.setAttribute("aria-busy", "true");
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Resetting…';
-    } else {
-      btn.removeAttribute("aria-busy");
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Set new password';
-    }
+  function showSuccess() {
+    if (form) form.style.display = "none";
+    var footer = document.getElementById("cardFooter");
+    if (footer) footer.style.display = "none";
+    if (cardTitle) cardTitle.style.display = "none";
+    if (cardSub)   cardSub.style.display   = "none";
+    if (cardIcon)  cardIcon.style.display  = "none";
+    var s = document.getElementById("successState");
+    if (s) s.classList.add("show");
   }
 
-  // No token in URL at all
+  /* ── Token validation ── */
   if (!token || token.trim().length < 10) {
-    showInvalid("No reset token found. Please use the link from your email or request a new one.");
+    showInvalid("No reset token found. Please use the link from your email.");
     return;
   }
 
-  // Hide form while validating
-  if (form) form.style.display = "none";
-  if (invalidMsg) invalidMsg.style.display = "none";
+  // Show spinner while validating
+  if (cardIcon) cardIcon.classList.add("validating");
 
-  // Use plain fetch — no JWT needed, this is a public endpoint
   fetch(API.validateResetToken + "?token=" + encodeURIComponent(token.trim()), {
-    method: "GET",
-    headers: { "Content-Type": "application/json" }
+    method: "GET", headers: { "Content-Type": "application/json" }
   })
     .then(function (res) {
+      if (cardIcon) cardIcon.classList.remove("validating");
       if (res.ok) {
-        if (invalidMsg) invalidMsg.style.display = "none";
-        if (form) form.style.display = "block";
-        // Init strength widget after form is visible
-        if (window.initPwStrength) initPwStrength("resetNewPassword", "pwStrength");
+        if (form) form.style.display = "flex";
       } else {
         return res.json().then(function (body) {
           showInvalid(body.message || "Invalid or expired reset link.");
-        }).catch(function () {
-          showInvalid("Invalid or expired reset link.");
-        });
+        }).catch(function () { showInvalid(); });
       }
     })
     .catch(function () {
+      if (cardIcon) cardIcon.classList.remove("validating");
       showInvalid("Could not validate the reset link. Please check your connection.");
     });
 
-  // Submit new password
+  /* ── Submit ── */
   if (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var fd = new FormData(form);
-      var newPassword     = fd.get("newPassword");
-      var confirmPassword = fd.get("confirmPassword");
+      var newPw     = fd.get("newPassword");
+      var confirmPw = fd.get("confirmPassword");
 
-      if (newPassword !== confirmPassword) {
+      if (newPw.length < 8) {
+        msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Password must be at least 8 characters.';
+        msgEl.className = "auth-msg auth-msg--err";
+        shake("newPwWrap"); return;
+      }
+      if (newPw !== confirmPw) {
         msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Passwords do not match.';
-        msgEl.className = "msg msg--err";
-        return;
+        msgEl.className = "auth-msg auth-msg--err";
+        shake("confirmPwWrap"); return;
       }
 
-      if (window.validatePwStrength && !validatePwStrength(newPassword, "pwStrength")) {
-        msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Please meet all password requirements.';
-        msgEl.className = "msg msg--err";
-        return;
-      }
+      msgEl.innerHTML = ""; msgEl.className = "auth-msg";
+      setBtnLoading(true);
 
-      msgEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Resetting...';
-      msgEl.className = "msg";
-      setBtnLoading(submitBtn, true);
-
-      // Also use plain fetch here — user may not be logged in
       fetch(API.resetPassword, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token.trim(), newPassword: newPassword })
+        body: JSON.stringify({ token: token.trim(), newPassword: newPw })
       })
         .then(function (res) {
           return res.json().then(function (body) {
             if (res.ok) {
-              msgEl.innerHTML = '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> '
-                + (body.message || "Password reset successfully. Redirecting to login…");
-              msgEl.className = "msg msg--ok";
-              setTimeout(function () { window.location.href = "/login.html"; }, 1800);
+              submitBtn.classList.add("is-success");
+              submitBtn.innerHTML = '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Done!';
+              setTimeout(showSuccess, 600);
             } else {
-              msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> '
-                + (body.message || "Failed to reset password.");
-              msgEl.className = "msg msg--err";
-              setBtnLoading(submitBtn, false);
+              msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> ' + (body.message || "Failed to reset password.");
+              msgEl.className = "auth-msg auth-msg--err";
+              setBtnLoading(false);
+              shake("newPwWrap");
             }
           });
         })
         .catch(function () {
           msgEl.innerHTML = '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Network error. Please try again.';
-          msgEl.className = "msg msg--err";
-          setBtnLoading(submitBtn, false);
+          msgEl.className = "auth-msg auth-msg--err";
+          setBtnLoading(false);
         });
     });
   }

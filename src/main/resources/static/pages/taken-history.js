@@ -116,6 +116,21 @@
 
   document.getElementById("btnLoadHistory").addEventListener("click", loadHistory);
 
+  var clearBtn = document.getElementById("btnClearHistory");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      if (!confirm("Clear all taken history? This cannot be undone.")) return;
+      setBtnLoading(clearBtn, true);
+      apiFetch(API.takenHistory, { method: "DELETE" })
+        .then(function () {
+          loadHistory();
+          loadStreak();
+        })
+        .catch(function (e) { setError(e.message || "Failed to clear history."); })
+        .finally(function () { setBtnLoading(clearBtn, false); });
+    });
+  }
+
   loadStreak();
   loadHistory();
 })();

@@ -7,27 +7,25 @@
   if (adminLink && decodeJwtRole(getToken()) === "ADMIN") adminLink.hidden = false;
   document.getElementById("btnLogout").addEventListener("click", function () { clearToken(); redirectToLogin(); });
 
+  /* ── Toast ── */
   function showToast(msg, kind) {
-    var container = document.getElementById("toastContainer");
-    if (!container) return;
-    var toast = document.createElement("div");
-    toast.className = "toast toast--" + (kind || "ok");
-    var icon = kind === "err" ? "fa-circle-xmark" : "fa-circle-check";
-    toast.innerHTML = '<i class="fa-solid ' + icon + '" aria-hidden="true"></i> ' + msg;
-    container.appendChild(toast);
-    requestAnimationFrame(function () { toast.classList.add("toast--show"); });
-    setTimeout(function () { toast.classList.remove("toast--show"); setTimeout(function () { toast.remove(); }, 350); }, 3500);
+    var c = document.getElementById("toastContainer");
+    if (!c) return;
+    var t = document.createElement("div");
+    t.className = "toast toast--" + (kind || "ok");
+    t.innerHTML = '<i class="fa-solid fa-' + (kind === "err" ? "circle-xmark" : "circle-check") + '"></i> ' + msg;
+    c.appendChild(t);
+    requestAnimationFrame(function () { t.classList.add("toast--show"); });
+    setTimeout(function () { t.classList.remove("toast--show"); setTimeout(function () { t.remove(); }, 350); }, 3500);
   }
 
   function setBtnLoading(btn, loading, defaultHtml) {
     if (!btn) return;
     if (loading) {
-      btn.setAttribute("aria-busy", "true");
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Saving…';
+      btn.setAttribute("aria-busy", "true"); btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
     } else {
-      btn.removeAttribute("aria-busy");
-      btn.disabled = false;
+      btn.removeAttribute("aria-busy"); btn.disabled = false;
       if (defaultHtml) btn.innerHTML = defaultHtml;
     }
   }
@@ -36,85 +34,122 @@
     var el = document.getElementById(elId);
     if (!el) return;
     el.innerHTML = text || "";
-    el.className = "msg" + (kind ? " msg--" + kind : "");
+    el.className = "user-msg" + (kind ? " user-msg--" + kind : "");
   }
 
-  // ── Load profile ───────────────────────────────────────────
+  /* ── Password show/hide toggles ── */
+  document.querySelectorAll(".toggle-pw-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var inp = document.getElementById(btn.dataset.target) || btn.closest("div").querySelector("input");
+      if (!inp) return;
+      var hide = inp.type === "password";
+      inp.type = hide ? "text" : "password";
+      btn.querySelector("i").className = hide ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+    });
+  });
+
+  /* ── Password strength ── */
+  var newPwInput = document.getElementById("profileNewPassword");
+  if (newPwInput) {
+    var STRENGTH = [
+      { label: "",            color: "#e2e8f0", pct: 0   },
+      { label: "Very weak",   color: "#dc2626", pct: 20  },
+      { label: "Weak",        color: "#f97316", pct: 40  },
+      { label: "Fair",        color: "#f59e0b", pct: 60  },
+      { label: "Strong",      color: "#16a34a", pct: 80  },
+      { label: "Very strong", color: "#0891b2", pct: 100 }
+    ];
+    function calcStrength(pw) {
+      var s = 0;
+      if (pw.length >= 8) s++; if (pw.length >= 12) s++;
+      if (/[A-Z]/.test(pw)) s++; if (/[0-9]/.test(pw)) s++;
+      if (/[^A-Za-z0-9]/.test(pw)) s++;
+      return s;
+    }
+    newPwInput.addEventListener("input", function () {
+      var s = STRENGTH[calcStrength(this.value)];
+      var fill = document.getElementById("pwStrengthFill");
+      var label = document.getElementById("pwStrengthLabel");
+      if (fill)  { fill.style.width = s.pct + "%"; fill.style.background = s.color; }
+      if (label) { label.textContent = s.label; label.style.color = s.color; }
+    });
+  }
+
+  /* ── Load profile ── */
   function loadProfile() {
     apiFetch(API.userProfile, { method: "GET" })
       .then(function (p) {
-        // ── Avatar ──────────────────────────────────────────
+        // Avatar
         var initials = (p.username || "?").slice(0, 2).toUpperCase();
-        var avatarImg      = document.getElementById("avatarImg");
-        var avatarInitials = document.getElementById("avatarInitials");
-        var avatarName     = document.getElementById("avatarName");
-        var avatarRole     = document.getElementById("avatarRole");
-        var removeBtn      = document.getElementById("btnRemoveAvatar");
-
-        if (avatarName) avatarName.textContent = p.username || "";
-        if (avatarRole) avatarRole.textContent = p.role || "";
+        var avatarImg = document.getElementById("avatarImg");
+        var avatarIni = document.getElementById("avatarInitials");
+        var removeBtn = document.getElementById("btnRemoveAvatar");
+        if (document.getElementById("avatarName")) document.getElementById("avatarName").textContent = p.username || "";
+        if (document.getElementById("avatarRole")) document.getElementById("avatarRole").textContent = (p.role || "") + (p.emailVerified ? " · ✓ Verified" : " · ✗ Not verified");
 
         if (p.avatarUrl && avatarImg) {
           avatarImg.src = p.avatarUrl + "?t=" + Date.now();
           avatarImg.hidden = false;
-          if (avatarInitials) avatarInitials.style.display = "none";
+          if (avatarIni) avatarIni.style.display = "none";
           if (removeBtn) removeBtn.hidden = false;
         } else {
           if (avatarImg) avatarImg.hidden = true;
-          if (avatarInitials) { avatarInitials.style.display = "flex"; avatarInitials.textContent = initials; }
+          if (avatarIni) { avatarIni.style.display = "flex"; avatarIni.textContent = initials; }
           if (removeBtn) removeBtn.hidden = true;
         }
 
-        // ── Info grid ────────────────────────────────────────
-        var infoEl = document.getElementById("profileInfo");
-        var verBadge = p.emailVerified
-          ? '<span class="tag tag--safe"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</span>'
-          : '<span class="tag tag--risk"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Not verified</span>';
+        // Stats
+        if (document.getElementById("statMeds"))   document.getElementById("statMeds").textContent   = p.medicineCount  != null ? p.medicineCount  : "—";
+        if (document.getElementById("statTaken"))  document.getElementById("statTaken").textContent  = p.totalTaken     != null ? p.totalTaken     : "—";
 
+        // Streak
+        apiFetch(API.streak, { method: "GET" })
+          .then(function (s) {
+            if (document.getElementById("statStreak")) document.getElementById("statStreak").textContent = (s.currentStreak || 0) + "d";
+          }).catch(function () {});
+
+        // Info grid
+        var infoEl = document.getElementById("profileInfo");
         function row(icon, label, value) {
           return '<div class="profile-info-row">'
-            + '<span class="profile-info-label"><i class="fa-solid ' + icon + '" aria-hidden="true"></i> ' + label + '</span>'
-            + '<span>' + value + '</span>'
-            + '</div>';
+            + '<span class="profile-info-label"><i class="fa-solid ' + icon + '"></i> ' + label + '</span>'
+            + '<span>' + value + '</span></div>';
         }
-
+        var verBadge = p.emailVerified
+          ? '<span class="tag tag--safe" style="font-size:11px"><i class="fa-solid fa-circle-check"></i> Verified</span>'
+          : '<span class="tag tag--risk" style="font-size:11px"><i class="fa-solid fa-circle-xmark"></i> Not verified</span>';
         infoEl.innerHTML =
-          row('fa-user',         'Username',     escapeHtml(p.username || '—')) +
-          row('fa-envelope',     'Email',        escapeHtml(p.email || '—') + ' ' + verBadge) +
-          row('fa-mobile-screen','Phone',        escapeHtml(p.phoneNumber || '—')) +
-          row('fa-id-badge',     'Role',         escapeHtml(p.role || '—')) +
-          row('fa-calendar-plus','Member since', p.createdAt ? escapeHtml(new Date(p.createdAt).toLocaleDateString()) : '—');
+          row("fa-user",          "Username",     escapeHtml(p.username || "—")) +
+          row("fa-envelope",      "Email",        escapeHtml(p.email || "—") + " " + verBadge) +
+          row("fa-mobile-screen", "Phone",        escapeHtml(p.phoneNumber || "—")) +
+          row("fa-globe",         "Timezone",     escapeHtml(p.timezone || "Asia/Karachi")) +
+          row("fa-id-badge",      "Role",         escapeHtml(p.role || "—")) +
+          row("fa-calendar-plus", "Member since", p.createdAt ? new Date(p.createdAt).toLocaleDateString(undefined, { year:"numeric", month:"long", day:"numeric" }) : "—");
 
-        var emailInput = document.getElementById("profileEmail");
-        var phoneInput = document.getElementById("profilePhone");
-        var ageInput   = document.getElementById("profileAge");
-        if (emailInput) emailInput.value = p.email || "";
-        if (phoneInput) phoneInput.value = p.phoneNumber || "";
-        if (ageInput)   ageInput.value   = p.age != null ? p.age : "";
+        // Form fields
+        if (document.getElementById("profileEmail"))    document.getElementById("profileEmail").value    = p.email || "";
+        if (document.getElementById("profilePhone"))    document.getElementById("profilePhone").value    = p.phoneNumber || "";
+        if (document.getElementById("profileAge"))      document.getElementById("profileAge").value      = p.age != null ? p.age : "";
+        var tzSel = document.getElementById("profileTimezone");
+        if (tzSel) tzSel.value = p.timezone || "Asia/Karachi";
 
         var resendBtn = document.getElementById("btnResendVerification");
         if (resendBtn) resendBtn.hidden = Boolean(p.emailVerified);
       })
       .catch(function (e) {
         var infoEl = document.getElementById("profileInfo");
-        if (infoEl) infoEl.innerHTML = '<p style="color:#b91c1c">Failed to load profile: ' + escapeHtml(e.message || 'Unknown error') + '</p>';
+        if (infoEl) infoEl.innerHTML = '<p style="color:#b91c1c">Failed to load profile.</p>';
       });
   }
 
-  // ── Avatar upload ──────────────────────────────────────────
+  /* ── Avatar upload ── */
   var avatarInput = document.getElementById("avatarInput");
   if (avatarInput) {
     avatarInput.addEventListener("change", function () {
       var file = this.files[0];
       if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        showToast("Only image files are allowed.", "err"); return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        showToast("File too large. Max 5 MB.", "err"); return;
-      }
-
-      // Preview immediately
+      if (!file.type.startsWith("image/")) { showToast("Only image files allowed.", "err"); return; }
+      if (file.size > 5 * 1024 * 1024)    { showToast("Max 5 MB.", "err"); return; }
       var reader = new FileReader();
       reader.onload = function (e) {
         var img = document.getElementById("avatarImg");
@@ -123,50 +158,29 @@
         if (ini) ini.style.display = "none";
       };
       reader.readAsDataURL(file);
-
-      // Upload
-      var msgEl = document.getElementById("avatarMsg");
-      setMsg(msgEl, "Uploading...");
       var fd = new FormData();
       fd.append("file", file);
-
       var token = getToken();
-      fetch(API.avatar, {
-        method: "POST",
-        headers: token ? { "Authorization": "Bearer " + token } : {},
-        body: fd
-      })
-        .then(function (res) { return res.json(); })
+      fetch(API.avatar, { method: "POST", headers: token ? { "Authorization": "Bearer " + token } : {}, body: fd })
+        .then(function (r) { return r.json(); })
         .then(function (body) {
           if (body.message && body.message.startsWith("/avatars/")) {
             var newUrl = body.message + "?t=" + Date.now();
-            // Update profile page avatar immediately
             var img = document.getElementById("avatarImg");
-            var ini = document.getElementById("avatarInitials");
             if (img) { img.src = newUrl; img.hidden = false; }
-            if (ini) ini.style.display = "none";
-            // Update sidebar avatar on this page too
             var sidebarImg = document.getElementById("sidebarAvatarImg");
-            var sidebarIni = document.getElementById("sidebarAvatarInitials");
             if (sidebarImg) { sidebarImg.src = newUrl; sidebarImg.style.display = "block"; }
-            if (sidebarIni) sidebarIni.style.display = "none";
-            setMsg(msgEl, "");
             showToast("Profile picture updated!", "ok");
             var removeBtn = document.getElementById("btnRemoveAvatar");
             if (removeBtn) removeBtn.hidden = false;
-          } else {
-            setMsg(msgEl, body.message || "Upload failed.", "err");
-            showToast(body.message || "Upload failed.", "err");
-          }
+          } else { showToast(body.message || "Upload failed.", "err"); }
         })
-        .catch(function () { setMsg(msgEl, "Upload failed.", "err"); });
-
-      // Reset input so same file can be re-selected
+        .catch(function () { showToast("Upload failed.", "err"); });
       this.value = "";
     });
   }
 
-  // ── Remove avatar ──────────────────────────────────────────
+  /* ── Remove avatar ── */
   var removeBtn = document.getElementById("btnRemoveAvatar");
   if (removeBtn) {
     removeBtn.addEventListener("click", function () {
@@ -174,88 +188,77 @@
       apiFetch(API.avatar, { method: "DELETE" })
         .then(function () {
           showToast("Profile picture removed.", "ok");
-          // Update profile page avatar
           var img = document.getElementById("avatarImg");
           var ini = document.getElementById("avatarInitials");
           if (img) img.hidden = true;
-          if (ini) { ini.style.display = "flex"; }
+          if (ini) ini.style.display = "flex";
           removeBtn.hidden = true;
-          // Update sidebar avatar
           var sidebarImg = document.getElementById("sidebarAvatarImg");
-          var sidebarIni = document.getElementById("sidebarAvatarInitials");
           if (sidebarImg) sidebarImg.style.display = "none";
-          if (sidebarIni) sidebarIni.style.display = "flex";
         })
-        .catch(function (err) { showToast(err.message, "err"); });
+        .catch(function (e) { showToast(e.message, "err"); });
     });
   }
 
-  // ── Save profile ───────────────────────────────────────────
+  /* ── Save profile ── */
   document.getElementById("profileForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var btn = document.getElementById("btnSaveProfile");
     var fd = new FormData(e.target);
     var payload = {
-      email: fd.get("email") || undefined,
+      email:       fd.get("email") || undefined,
       phoneNumber: fd.get("phoneNumber") || "",
-      age: fd.get("age") ? Number(fd.get("age")) : undefined,
+      age:         fd.get("age") ? Number(fd.get("age")) : undefined,
+      timezone:    fd.get("timezone") || "Asia/Karachi"
     };
     setBtnLoading(btn, true);
     apiFetch(API.userProfile, { method: "PUT", body: JSON.stringify(payload) })
       .then(function () {
-        setMsg("profileMsg", '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Profile updated.', "ok");
+        setMsg("profileMsg", '<i class="fa-solid fa-circle-check"></i> Profile updated.', "ok");
         showToast("Profile updated!", "ok");
         loadProfile();
       })
-      .catch(function (err) {
-        setMsg("profileMsg", '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> ' + err.message, "err");
-      })
-      .finally(function () {
-        setBtnLoading(btn, false, '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save changes');
-      });
+      .catch(function (err) { setMsg("profileMsg", '<i class="fa-solid fa-circle-xmark"></i> ' + err.message, "err"); })
+      .finally(function () { setBtnLoading(btn, false, '<i class="fa-solid fa-floppy-disk"></i> Save changes'); });
   });
 
-  // ── Resend verification ────────────────────────────────────
+  /* ── Resend verification ── */
   document.getElementById("btnResendVerification").addEventListener("click", function () {
     var btn = this;
     setBtnLoading(btn, true);
     apiFetch(API.resendVerification, { method: "POST", body: "{}" })
-      .then(function (res) {
-        setMsg("profileMsg", '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> ' + (res.message || "Verification email sent."), "ok");
-      })
-      .catch(function (err) {
-        setMsg("profileMsg", '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> ' + err.message, "err");
-      })
-      .finally(function () {
-        setBtnLoading(btn, false, '<i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Resend verification');
-      });
+      .then(function (r) { setMsg("profileMsg", '<i class="fa-solid fa-circle-check"></i> ' + (r.message || "Sent."), "ok"); })
+      .catch(function (e) { setMsg("profileMsg", '<i class="fa-solid fa-circle-xmark"></i> ' + e.message, "err"); })
+      .finally(function () { setBtnLoading(btn, false, '<i class="fa-solid fa-envelope-circle-check"></i> Resend verification'); });
   });
 
-  // ── Change password ────────────────────────────────────────
+  /* ── Change password ── */
   document.getElementById("passwordForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var btn = document.getElementById("btnChangePassword");
     var fd = new FormData(e.target);
-    var newPw = fd.get("newPassword");
-    var confirmPw = fd.get("confirmPassword");
-    if (newPw !== confirmPw) {
-      setMsg("passwordMsg", '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Passwords do not match.', "err");
-      return;
-    }
-    var payload = { currentPassword: fd.get("currentPassword"), newPassword: newPw };
+    var newPw = fd.get("newPassword"), confirmPw = fd.get("confirmPassword");
+    if (newPw !== confirmPw) { setMsg("passwordMsg", '<i class="fa-solid fa-circle-xmark"></i> Passwords do not match.', "err"); return; }
     setBtnLoading(btn, true);
-    apiFetch(API.changePassword, { method: "POST", body: JSON.stringify(payload) })
-      .then(function (res) {
-        setMsg("passwordMsg", '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> ' + (res.message || "Password changed."), "ok");
-        showToast("Password changed successfully!", "ok");
+    apiFetch(API.changePassword, { method: "POST", body: JSON.stringify({ currentPassword: fd.get("currentPassword"), newPassword: newPw }) })
+      .then(function (r) {
+        setMsg("passwordMsg", '<i class="fa-solid fa-circle-check"></i> ' + (r.message || "Password changed."), "ok");
+        showToast("Password changed!", "ok");
         e.target.reset();
+        document.getElementById("pwStrengthFill").style.width = "0%";
+        document.getElementById("pwStrengthLabel").textContent = "";
       })
-      .catch(function (err) {
-        setMsg("passwordMsg", '<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> ' + err.message, "err");
-      })
-      .finally(function () {
-        setBtnLoading(btn, false, '<i class="fa-solid fa-key" aria-hidden="true"></i> Change password');
-      });
+      .catch(function (e) { setMsg("passwordMsg", '<i class="fa-solid fa-circle-xmark"></i> ' + e.message, "err"); })
+      .finally(function () { setBtnLoading(btn, false, '<i class="fa-solid fa-key"></i> Change password'); });
+  });
+
+  /* ── Delete account ── */
+  document.getElementById("btnDeleteAccount").addEventListener("click", function () {
+    if (!confirm("Are you absolutely sure? This will permanently delete your account and ALL your medicines. This cannot be undone.")) return;
+    if (!confirm("Last chance — delete everything?")) return;
+    apiFetch("/api/user/account", { method: "DELETE" })
+      .then(function () { clearToken(); window.location.href = "/login.html"; })
+      .catch(function (e) { showToast(e.message || "Failed to delete account.", "err"); });
   });
 
   loadProfile();
