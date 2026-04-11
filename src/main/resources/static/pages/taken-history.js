@@ -105,11 +105,18 @@
     apiFetch(API.takenHistory + "?limit=" + encodeURIComponent(limit), { method: "GET" })
       .then(function (rows) {
         render(rows);
-        setOk("History updated.");
+        if (rows && rows.length > 0) {
+          setOk("Showing " + rows.length + " record" + (rows.length === 1 ? "" : "s") + ".");
+        } else {
+          var el = document.getElementById("historyMsg");
+          if (el) { el.innerHTML = ""; el.className = "msg"; }
+        }
       })
       .catch(function (e) {
-        setError(e.message || "Failed to load history.");
-        if (e.message && e.message.indexOf("401") !== -1) redirectToLogin();
+        var msg = e.message || "Failed to load history.";
+        setError(msg + " (check console for details)");
+        console.error("[MedTrack] taken-history fetch failed:", e);
+        if (msg.indexOf("401") !== -1) redirectToLogin();
       })
       .finally(function () { setBtnLoading(loadBtn, false); });
   }

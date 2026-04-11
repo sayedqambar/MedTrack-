@@ -50,6 +50,7 @@ public class SecurityConfig {
                     "/oauth2/callback.html",
                     "/style.css", "/user-shell.css", "/app.js",
                     "/common.js", "/chatbot.js", "/pw-strength.js", "/user-common.js", "/favicon.ico",
+                    "/sw.js", "/manifest.json",
                     "/images/**", "/avatars/**", "/pages/**"
                 ).permitAll()
                 // Public API

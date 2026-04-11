@@ -3,56 +3,155 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f2744" />
   <title>Caregiver View — MedTrack</title>
   <link rel="icon" type="image/png" href="/images/medtrack-logo.png" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/style.css" />
   <style>
-    body { background: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
-    .cg-wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
-    .cg-header { background: linear-gradient(135deg, #0f2744, #0891b2); border-radius: 14px; padding: 28px 32px; color: #fff; margin-bottom: 24px; }
-    .cg-header h1 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; }
+    body { background: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Top nav bar ── */
+    .cg-nav {
+      background: linear-gradient(90deg, #0f2744, #163354);
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(15,39,68,.25);
+      flex-shrink: 0;
+    }
+    .cg-nav__brand img { display: block; height: 36px; width: auto; }
+    .cg-nav__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8,145,178,.25);
+      border: 1px solid rgba(8,145,178,.4);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+      letter-spacing: .03em;
+    }
+
+    /* ── Page content ── */
+    .cg-wrap { max-width: 820px; margin: 0 auto; padding: 32px 16px; flex: 1; width: 100%; box-sizing: border-box; }
+
+    .cg-header {
+      background: linear-gradient(135deg, #0f2744, #0891b2);
+      border-radius: 14px;
+      padding: 28px 32px;
+      color: #fff;
+      margin-bottom: 24px;
+    }
+    .cg-header h1 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .cg-header p  { margin: 0; opacity: .75; font-size: 14px; }
-    .cg-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; margin-bottom: 14px; }
-    .cg-table-wrap { background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(15,39,68,.1); overflow: hidden; }
+
+    .cg-table-wrap {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 24px rgba(15,39,68,.1);
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th { background: #0f2744; color: #bae6fd; padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
-    td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    th {
+      background: #0f2744;
+      color: #bae6fd;
+      padding: 11px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    td { padding: 11px 16px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; color: #0f172a; }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #f0f9ff; }
-    .tag--risk { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
-    .tag--safe { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
-    .cg-empty { text-align: center; padding: 48px 20px; color: #64748b; }
-    .cg-error { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 16px; color: #991b1b; margin-bottom: 20px; }
-    .cg-footer { text-align: center; margin-top: 24px; font-size: 12px; color: #94a3b8; }
+
+    .tag--risk { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; }
+    .tag--safe { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; }
+
+    .cg-empty { text-align: center; padding: 56px 20px; color: #64748b; }
+    .cg-empty i { font-size: 2.5rem; opacity: .25; display: block; margin-bottom: 12px; }
+
+    .cg-error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 18px 20px;
+      color: #991b1b;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* ── Footer ── */
+    .cg-footer {
+      background: #0f2744;
+      color: rgba(255,255,255,.45);
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .cg-footer a { color: rgba(125,211,252,.7); text-decoration: none; }
+    .cg-footer a:hover { color: #7dd3fc; }
   </style>
 </head>
 <body>
+
+  <!-- Top nav -->
+  <nav class="cg-nav" aria-label="Site navigation">
+    <a class="cg-nav__brand" href="/index.html">
+      <img src="/images/medtrack-logo-white.svg" alt="MedTrack" />
+    </a>
+    <span class="cg-nav__badge"><i class="fa-solid fa-eye" aria-hidden="true"></i> Read-only caregiver view</span>
+  </nav>
+
+  <!-- Main content -->
   <div class="cg-wrap">
-    <div id="errorBox" class="cg-error" style="display:none"></div>
+    <div id="errorBox" class="cg-error" style="display:none" role="alert">
+      <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+      <span id="errorMsg"></span>
+    </div>
+
     <div id="content" style="display:none">
       <div class="cg-header">
-        <div class="cg-badge"><i class="fa-solid fa-eye"></i> Read-only caregiver view</div>
-        <h1><i class="fa-solid fa-pills"></i> <span id="patientName"></span>'s Medicines</h1>
-        <p>This is a shared read-only view. You cannot make changes.</p>
+        <h1><i class="fa-solid fa-pills" aria-hidden="true"></i> <span id="patientName"></span>'s Medicines</h1>
+        <p>This is a shared read-only view. You cannot make changes to this list.</p>
       </div>
+
       <div class="cg-table-wrap">
         <table>
           <thead>
             <tr>
-              <th><i class="fa-solid fa-capsules"></i> Medicine</th>
-              <th><i class="fa-solid fa-weight-scale"></i> Dosage</th>
-              <th><i class="fa-solid fa-repeat"></i> Frequency</th>
-              <th><i class="fa-solid fa-bell"></i> Times</th>
-              <th><i class="fa-solid fa-triangle-exclamation"></i> Risk</th>
+              <th><i class="fa-solid fa-capsules" aria-hidden="true"></i> Medicine</th>
+              <th><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Dosage</th>
+              <th><i class="fa-solid fa-repeat" aria-hidden="true"></i> Frequency</th>
+              <th><i class="fa-solid fa-bell" aria-hidden="true"></i> Times</th>
+              <th><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Risk</th>
             </tr>
           </thead>
           <tbody id="medTableBody"></tbody>
         </table>
       </div>
     </div>
-    <div class="cg-footer">MedTrack &mdash; Not a substitute for medical advice</div>
   </div>
+
+  <!-- Footer -->
+  <footer class="cg-footer">
+    <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i>
+    MedTrack &mdash; Not a substitute for medical advice &middot;
+    <a href="/index.html">Learn more</a>
+  </footer>
+
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -66,16 +165,21 @@
           var tbody = document.getElementById("medTableBody");
           var meds = data.medicines || [];
           if (!meds.length) {
-            tbody.innerHTML = '<tr><td colspan="5" class="cg-empty"><i class="fa-solid fa-pills" style="font-size:2rem;opacity:.3;display:block;margin-bottom:8px"></i>No medicines added yet.</td></tr>';
+            tbody.innerHTML =
+              '<tr><td colspan="5" class="cg-empty">' +
+              '<i class="fa-solid fa-pills"></i>' +
+              'No medicines added yet.</td></tr>';
           } else {
             meds.forEach(function (m) {
               var tr = document.createElement("tr");
               tr.innerHTML =
                 "<td><strong>" + esc(m.name) + "</strong></td>" +
-                "<td>" + (m.dosage || "") + " " + esc(m.dosageUnit || "") + "</td>" +
+                "<td>" + esc(m.dosage || "") + " " + esc(m.dosageUnit || "") + "</td>" +
                 "<td>" + esc(m.frequency || "") + "</td>" +
                 "<td>" + esc((m.reminderTimes || []).join(", ") || "—") + "</td>" +
-                "<td>" + (m.isHighRisk ? '<span class="tag--risk">HIGH RISK</span>' : '<span class="tag--safe">SAFE</span>') + "</td>";
+                "<td>" + (m.isHighRisk
+                  ? '<span class="tag--risk"><i class="fa-solid fa-triangle-exclamation"></i> HIGH RISK</span>'
+                  : '<span class="tag--safe"><i class="fa-solid fa-circle-check"></i> SAFE</span>') + "</td>";
               tbody.appendChild(tr);
             });
           }
@@ -84,9 +188,8 @@
         .catch(function (e) { showError(e.message); });
 
       function showError(msg) {
-        var el = document.getElementById("errorBox");
-        el.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> ' + msg;
-        el.style.display = "block";
+        document.getElementById("errorMsg").textContent = msg;
+        document.getElementById("errorBox").style.display = "flex";
       }
       function esc(s) {
         return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");

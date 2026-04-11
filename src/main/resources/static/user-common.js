@@ -230,3 +230,67 @@
     initAnnouncement();
   }
 })();
+
+
+/**
+ * Branded page loader — shows a splash screen while the page loads,
+ * then fades out smoothly.
+ */
+(function () {
+  // Only show on authenticated pages
+  if (!document.querySelector('.user-shell')) return;
+
+  var splash = document.createElement('div');
+  splash.id = 'medtrack-splash';
+  splash.style.cssText = [
+    'position:fixed', 'inset:0', 'z-index:99998',
+    'background:linear-gradient(135deg,#0f2744 0%,#0e4a6e 55%,#0891b2 100%),radial-gradient(ellipse 60% 50% at 50% 40%,rgba(8,145,178,.18) 0%,transparent 70%)',
+    'display:flex', 'flex-direction:column', 'align-items:center', 'justify-content:center',
+    'gap:20px', 'transition:opacity .4s ease', 'opacity:1'
+  ].join(';');
+
+  splash.innerHTML = [
+    /* ── Glow ring behind logo ── */
+    '<div style="position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:4px">',
+      '<div class="splash-ring"></div>',
+      '<div class="splash-ring splash-ring--2"></div>',
+      /* Logo card */
+      '<div style="position:relative;z-index:1;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18);border-radius:24px;padding:20px 32px;backdrop-filter:blur(8px);animation:splash-pop .55s cubic-bezier(.34,1.56,.64,1) both">',
+        '<img src="/images/medtrack-logo-white.svg" width="200" height="48" alt="MedTrack" style="display:block;width:200px;height:auto;filter:drop-shadow(0 4px 18px rgba(8,145,178,.55))" />',
+      '</div>',
+    '</div>',
+    /* Tagline */
+    '<div style="font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.45);animation:splash-fade-up .5s ease .3s both">Your medicine companion</div>',
+    /* Dots */
+    '<div style="display:flex;gap:7px;animation:splash-fade-up .5s ease .45s both">',
+      '<div class="splash-dot" style="animation-delay:0s"></div>',
+      '<div class="splash-dot" style="animation-delay:.18s"></div>',
+      '<div class="splash-dot" style="animation-delay:.36s"></div>',
+    '</div>'
+  ].join('');
+
+  var style = document.createElement('style');
+  style.textContent = [
+    '@keyframes splash-pop{from{opacity:0;transform:scale(.82) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}',
+    '@keyframes splash-fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}',
+    '@keyframes splash-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-9px)}}',
+    '@keyframes splash-ring-pulse{0%{transform:scale(.7);opacity:.6}70%{transform:scale(1.55);opacity:0}100%{transform:scale(.7);opacity:0}}',
+    '.splash-dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#0891b2);box-shadow:0 0 8px rgba(56,189,248,.6);animation:splash-bounce .9s ease-in-out infinite}',
+    '.splash-ring{position:absolute;width:180px;height:180px;border-radius:50%;border:2px solid rgba(8,145,178,.35);animation:splash-ring-pulse 2s ease-out infinite}',
+    '.splash-ring--2{animation-delay:.7s;border-color:rgba(56,189,248,.2)}'
+  ].join('');
+  document.head.appendChild(style);
+  document.body.appendChild(splash);
+
+  // Fade out after page is ready
+  function hideSplash() {
+    splash.style.opacity = '0';
+    setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 450);
+  }
+
+  if (document.readyState === 'complete') {
+    setTimeout(hideSplash, 900);
+  } else {
+    window.addEventListener('load', function () { setTimeout(hideSplash, 900); });
+  }
+})();

@@ -65,26 +65,86 @@
       apiFetch("/api/caregiver/share-token", { method: "POST" })
         .then(function (r) {
           var url = window.location.origin + r.shareUrl;
-          // Use native Web Share API if available (mobile — opens WhatsApp, SMS, email etc.)
+
+          // Mobile: use native Web Share sheet
           if (navigator.share) {
             return navigator.share({
               title: "My medicine list — MedTrack",
               text: "Here is my medicine list shared via MedTrack. You can view it as my caregiver.",
               url: url
-            }).catch(function () {}); // user cancelled — ignore
+            }).catch(function () {});
           }
-          // Desktop fallback — copy to clipboard
-          if (navigator.clipboard) {
-            return navigator.clipboard.writeText(url).then(function () {
-              showToast("Share link copied to clipboard!", "ok");
-            });
-          }
-          // Last resort — prompt
-          prompt("Copy this link and share with your caregiver:", url);
+
+          // Desktop: show a proper share modal
+          showShareModal(url);
         })
         .catch(function (e) { showToast(e.message || "Failed to generate share link", "err"); })
         .finally(function () { setBtnLoading(shareBtn, false); });
     });
+  }
+
+  function showShareModal(url) {
+    var existing = document.getElementById("shareModal");
+    if (existing) existing.remove();
+
+    var modal = document.createElement("div");
+    modal.id = "shareModal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px";
+    modal.innerHTML =
+      '<div style="background:#fff;border-radius:16px;max-width:480px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.25);overflow:hidden">' +
+        '<div style="background:linear-gradient(135deg,#0f2744,#0891b2);padding:20px 24px;display:flex;align-items:center;justify-content:space-between">' +
+          '<div>' +
+            '<div style="color:rgba(255,255,255,.7);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Caregiver access</div>' +
+            '<h2 style="margin:4px 0 0;color:#fff;font-size:1.1rem;font-weight:800"><i class="fa-solid fa-share-nodes" style="margin-right:8px"></i>Share your medicine list</h2>' +
+          '</div>' +
+          '<button id="btnCloseShare" style="background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;line-height:1">×</button>' +
+        '</div>' +
+        '<div style="padding:24px">' +
+          '<p style="margin:0 0 14px;font-size:14px;color:#475569">Anyone with this link can view your medicine list in read-only mode. No account needed.</p>' +
+          '<div style="display:flex;gap:8px;align-items:center">' +
+            '<input id="shareLinkInput" type="text" readonly value="' + url + '" ' +
+              'style="flex:1;padding:10px 12px;border-radius:9px;border:1.5px solid #e2e8f0;font-size:13px;color:#0f172a;background:#f8fafc;outline:none;cursor:text" />' +
+            '<button id="btnCopyLink" style="padding:10px 16px;background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px">' +
+              '<i class="fa-solid fa-copy"></i> Copy' +
+            '</button>' +
+          '</div>' +
+          '<div id="shareCopyMsg" style="margin-top:8px;font-size:12px;color:#0891b2;font-weight:600;min-height:18px"></div>' +
+          '<div style="margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0;display:flex;gap:8px;flex-wrap:wrap">' +
+            '<a id="shareWhatsApp" href="https://wa.me/?text=' + encodeURIComponent("View my medicine list on MedTrack: " + url) + '" target="_blank" rel="noopener" ' +
+              'style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:#25d366;color:#fff;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none">' +
+              '<i class="fa-brands fa-whatsapp"></i> WhatsApp' +
+            '</a>' +
+            '<a id="shareEmail" href="mailto:?subject=My medicine list — MedTrack&body=' + encodeURIComponent("Hi,\n\nYou can view my medicine list here:\n" + url + "\n\nNo account needed.") + '" ' +
+              'style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:#f1f5f9;color:#0f172a;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid #e2e8f0">' +
+              '<i class="fa-solid fa-envelope"></i> Email' +
+            '</a>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    document.getElementById("btnCopyLink").addEventListener("click", function () {
+      var input = document.getElementById("shareLinkInput");
+      var msg = document.getElementById("shareCopyMsg");
+      input.select();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function () {
+          msg.textContent = "✓ Link copied to clipboard!";
+          setTimeout(function () { msg.textContent = ""; }, 3000);
+        });
+      } else {
+        document.execCommand("copy");
+        msg.textContent = "✓ Link copied!";
+        setTimeout(function () { msg.textContent = ""; }, 3000);
+      }
+    });
+
+    document.getElementById("btnCloseShare").addEventListener("click", function () { modal.remove(); });
+    modal.addEventListener("click", function (e) { if (e.target === modal) modal.remove(); });
+
+    // Auto-select the input
+    setTimeout(function () { document.getElementById("shareLinkInput").select(); }, 50);
   }
 
   /* ── Print medicine card ────────────────────────────────── */
@@ -178,43 +238,45 @@
     showToast("PDF exported!", "ok");
   });
 
-  /* ── Medicine interaction warnings ─────────────────────── */
-  // Known dangerous pairs (simplified — for demo/hackathon purposes)
-  var INTERACTIONS = [
-    { a: "warfarin",   b: "aspirin",     msg: "Warfarin + Aspirin: increased bleeding risk" },
-    { a: "warfarin",   b: "ibuprofen",   msg: "Warfarin + Ibuprofen: increased bleeding risk" },
-    { a: "metformin",  b: "alcohol",     msg: "Metformin + Alcohol: lactic acidosis risk" },
-    { a: "simvastatin",b: "amiodarone",  msg: "Simvastatin + Amiodarone: myopathy risk" },
-    { a: "ssri",       b: "tramadol",    msg: "SSRI + Tramadol: serotonin syndrome risk" },
-    { a: "lisinopril", b: "potassium",   msg: "Lisinopril + Potassium: hyperkalemia risk" },
-    { a: "digoxin",    b: "amiodarone",  msg: "Digoxin + Amiodarone: digoxin toxicity risk" },
-    { a: "clopidogrel",b: "omeprazole",  msg: "Clopidogrel + Omeprazole: reduced efficacy" }
-  ];
-
-  function checkInteractions(meds) {
-    var names = meds.map(function (m) { return (m.name || "").toLowerCase(); });
-    var warnings = [];
-    INTERACTIONS.forEach(function (pair) {
-      var hasA = names.some(function (n) { return n.indexOf(pair.a) !== -1; });
-      var hasB = names.some(function (n) { return n.indexOf(pair.b) !== -1; });
-      if (hasA && hasB) warnings.push(pair.msg);
-    });
-    return warnings;
-  }
-
+  /* ── Medicine interaction warnings — powered by OpenFDA ── */
   function showInteractionBanner(warnings) {
     var existing = document.getElementById("interactionBanner");
     if (existing) existing.remove();
-    if (!warnings.length) return;
+    if (!warnings || !warnings.length) return;
     var banner = document.createElement("div");
     banner.id = "interactionBanner";
     banner.style.cssText = "background:#fef2f2;border:1.5px solid #fecaca;border-radius:10px;padding:12px 16px;margin-bottom:14px;color:#991b1b;font-size:13px;font-weight:600";
     banner.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;color:#dc2626"></i>'
-      + '<strong>Potential drug interactions detected:</strong><ul style="margin:6px 0 0 18px;padding:0">'
+      + '<strong>Potential drug interactions detected (via OpenFDA):</strong>'
+      + '<ul style="margin:6px 0 0 18px;padding:0">'
       + warnings.map(function (w) { return "<li>" + escapeHtml(w) + "</li>"; }).join("")
-      + "</ul>";
-    var listCard = document.querySelector(".user-card:last-of-type");
-    if (listCard) listCard.parentNode.insertBefore(banner, listCard);
+      + "</ul>"
+      + '<div style="margin-top:8px;font-size:11px;font-weight:400;color:#b91c1c;opacity:.8">Always consult your doctor before making any changes to your medication.</div>';
+    var listCard = document.querySelector("#medicineTableBody");
+    var card = listCard && listCard.closest(".user-card");
+    if (card) card.parentNode.insertBefore(banner, card);
+  }
+
+  function checkInteractionsViaApi(meds) {
+    if (!meds || meds.length < 2) return;
+    var allWarnings = [];
+    var pending = meds.length;
+    meds.forEach(function (med) {
+      fetch("/api/medicines/interactions/check?drug=" + encodeURIComponent(med.name), {
+        headers: { "Authorization": "Bearer " + getToken() }
+      })
+        .then(function (r) { return r.ok ? r.json() : { warnings: [] }; })
+        .then(function (data) {
+          (data.warnings || []).forEach(function (w) {
+            if (allWarnings.indexOf(w) === -1) allWarnings.push(w);
+          });
+        })
+        .catch(function () {})
+        .finally(function () {
+          pending--;
+          if (pending === 0) showInteractionBanner(allWarnings);
+        });
+    });
   }
 
   /* ── Toast ─────────────────────────────────────────────── */
@@ -253,6 +315,24 @@
   var takenInModal = new Set();
   var medSlotKeys = {};
 
+  // Create AudioContext eagerly on first user interaction so it's ready when alarm fires
+  function ensureAudioCtx() {
+    if (!alarmCtx) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        alarmCtx = new AC();
+      } catch (e) {}
+    }
+    if (alarmCtx && alarmCtx.state === "suspended") {
+      alarmCtx.resume();
+    }
+  }
+
+  // Unlock on any interaction — this is the key fix
+  document.addEventListener("click",    ensureAudioCtx, { once: false, capture: true });
+  document.addEventListener("keydown",  ensureAudioCtx, { once: false, capture: true });
+  document.addEventListener("touchstart", ensureAudioCtx, { once: false, capture: true });
+
   function beep(ctx, t, dur, freq) {
     var o = ctx.createOscillator(), g = ctx.createGain();
     o.type = "sine"; o.frequency.value = freq || 880;
@@ -264,10 +344,14 @@
 
   function playAlarm() {
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      alarmCtx = alarmCtx || new AC();
+      ensureAudioCtx();
+      if (!alarmCtx) return;
       if (alarmCtx.state === "suspended") {
-        alarmCtx.resume().then(function () { doBeeps(); });
+        // Resume first, then play after context is running
+        alarmCtx.resume().then(function () {
+          // Small delay to let context stabilize
+          setTimeout(doBeeps, 50);
+        });
       } else {
         doBeeps();
       }
@@ -276,7 +360,8 @@
 
   function doBeeps() {
     try {
-      var t = alarmCtx.currentTime;
+      if (!alarmCtx || alarmCtx.state !== "running") return;
+      var t = alarmCtx.currentTime + 0.05; // small offset so beeps don't start at 0
       for (var i = 0; i < 3; i++) {
         beep(alarmCtx, t, 0.18, 880);
         beep(alarmCtx, t + 0.3, 0.18, 1100);
@@ -285,12 +370,6 @@
       }
     } catch (e) { console.warn("beep failed", e); }
   }
-
-  // Unlock audio context on first user interaction
-  document.addEventListener("click", function unlockAudio() {
-    if (alarmCtx && alarmCtx.state === "suspended") alarmCtx.resume();
-    document.removeEventListener("click", unlockAudio);
-  }, { once: true });
 
   function showAlarm(dueAt, meds) {
     var overlay = document.getElementById("alarmOverlay");
@@ -477,7 +556,7 @@
         form.reset();
         selectedTimesSet.clear();
         renderTimeTags();
-        refreshMedicines();
+        refreshMedicines(); // will re-run interaction check
       })
       .catch(function (err) {
         setMsg(msgEl, err.message, "err");
@@ -693,9 +772,8 @@
         var q = document.getElementById("medicineSearch").value;
         renderMedicines(filterMeds(allMeds, q));
         setMsg(msgEl, "");
-        // Check for drug interactions after loading
-        var warnings = checkInteractions(allMeds);
-        showInteractionBanner(warnings);
+        // Check for drug interactions via OpenFDA after loading
+        checkInteractionsViaApi(allMeds);
       })
       .catch(function (e) {
         setMsg(msgEl, e.message, "err");

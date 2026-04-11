@@ -1,55 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" width="220" height="56" role="img" aria-label="MedTrack">
-  <defs>
-    <linearGradient id="mtPillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0891b2"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
-    </linearGradient>
-    <filter id="mtGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="1.5" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <style>
-      /* Scoped IDs — cannot be overridden by external CSS */
-      #mtc-med   { fill: #0f2744; font-size: 26px; font-weight: 900; }
-      #mtc-track { fill: #0891b2; font-size: 26px; font-weight: 900; }
-      #mtc-tag   { fill: #64748b; font-size: 9px; font-weight: 600; }
-      #mtc-pill  { animation: mtc-pulse 2.4s ease-in-out infinite; transform-origin: 28px 28px; }
-      @keyframes mtc-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
-      #mtc-beat  { stroke-dasharray:80; stroke-dashoffset:80; animation:mtc-draw 1.8s ease-out infinite; }
-      @keyframes mtc-draw {
-        0%  { stroke-dashoffset:80; opacity:1; }
-        70% { stroke-dashoffset:0;  opacity:1; }
-        100%{ stroke-dashoffset:0;  opacity:0; }
-      }
-      #mtc-shine { animation: mtc-shimmer 2.4s ease-in-out infinite; }
-      @keyframes mtc-shimmer { 0%,100%{opacity:0.18} 50%{opacity:0.38} }
-    </style>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 44" fill="none">
+  <!-- Icon mark: rounded square base -->
+  <rect x="0" y="4" width="36" height="36" rx="10" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.2"/>
 
-  <!-- Animated pill -->
-  <g id="mtc-pill" filter="url(#mtGlow)">
-    <rect x="4" y="10" width="48" height="36" rx="18" fill="url(#mtPillGrad)"/>
-    <line x1="28" y1="10" x2="28" y2="46" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
-    <rect id="mtc-shine" x="4" y="10" width="24" height="36" rx="18" fill="rgba(255,255,255,0.18)"/>
-    <polyline id="mtc-beat"
-      points="10,28 16,28 19,20 22,36 25,24 28,28 34,28 37,22 40,34 43,28 50,28"
-      fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Capsule — tilted -45°, centred in the icon box -->
+  <g transform="rotate(-45,18,22)">
+    <!-- Full capsule outline -->
+    <rect x="5" y="14" width="26" height="16" rx="8" fill="rgba(8,145,178,0.08)" stroke="#0891b2" stroke-width="1.4"/>
+    <!-- Left half fill -->
+    <rect x="5" y="14" width="13" height="16" rx="8" fill="#0891b2"/>
+    <!-- Divider -->
+    <line x1="18" y1="14" x2="18" y2="30" stroke="rgba(8,145,178,0.35)" stroke-width="1.2"/>
   </g>
 
-  <!-- "Med" — dark navy -->
-  <text id="mtc-med" x="62" y="36"
-        font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
-        letter-spacing="-0.5">Med</text>
+  <!-- Teal accent dot — bottom-right corner of icon -->
+  <circle cx="30" cy="34" r="4.5" fill="#0891b2"/>
+  <circle cx="30" cy="34" r="2.2" fill="white"/>
 
-  <!-- "Track" — teal -->
-  <text id="mtc-track" x="107" y="36"
-        font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
-        letter-spacing="-0.5">Track</text>
-
-  <!-- Tagline -->
-  <circle cx="62" cy="44" r="2" fill="#0891b2" opacity="0.6"/>
-  <text id="mtc-tag" x="68" y="47"
-        font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
-        letter-spacing="0.5">MEDICINE REMINDER</text>
+  <!-- Wordmark -->
+  <text x="46" y="28"
+    font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"
+    font-size="20" font-weight="800" letter-spacing="-0.6"
+    fill="#0f2744">Med</text>
+  <text x="86" y="28"
+    font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"
+    font-size="20" font-weight="300" letter-spacing="-0.3"
+    fill="#0891b2">Track</text>
 </svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <!-- Background -->
+  <rect width="192" height="192" rx="38" fill="#0f2744"/>
+  <!-- Icon card -->
+  <rect x="28" y="28" width="136" height="136" rx="28" fill="#163354"/>
+  <!-- Capsule tilted -45° around centre (96,96) -->
+  <g transform="rotate(-45,96,96)">
+    <rect x="56" y="76" width="80" height="40" rx="20" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.45)" stroke-width="3"/>
+    <rect x="56" y="76" width="40" height="40" rx="20" fill="rgba(255,255,255,0.55)"/>
+    <line x1="96" y1="76" x2="96" y2="116" stroke="rgba(255,255,255,0.25)" stroke-width="2.5"/>
+  </g>
+  <!-- Teal accent dot -->
+  <circle cx="130" cy="130" r="16" fill="#0891b2"/>
+  <circle cx="130" cy="130" r="7" fill="white"/>
+</svg>

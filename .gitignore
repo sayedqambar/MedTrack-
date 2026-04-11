@@ -62,3 +62,7 @@ logs/
 *.bak
 *.swp
 *~
+
+# Environment secrets
+.env
+*.env

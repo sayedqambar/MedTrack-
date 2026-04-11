@@ -1,52 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 52" width="210" height="52" role="img" aria-label="MedTrack">
-  <defs>
-    <linearGradient id="mtPillGradW2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.9"/>
-    </linearGradient>
-    <style>
-      #mtw2-med   { fill: #ffffff; font-size: 25px; font-weight: 900; }
-      #mtw2-track { fill: #7dd3fc; font-size: 25px; font-weight: 900; }
-      #mtw2-tag   { fill: rgba(255,255,255,0.55); font-size: 8.5px; font-weight: 600; }
-      #mtw2-pill  { animation: mtw2-pulse 2.4s ease-in-out infinite; transform-origin: 26px 26px; }
-      @keyframes mtw2-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
-      #mtw2-beat  { stroke-dasharray:78; stroke-dashoffset:78; animation:mtw2-draw 1.8s ease-out infinite; }
-      @keyframes mtw2-draw {
-        0%  { stroke-dashoffset:78; opacity:1; }
-        70% { stroke-dashoffset:0;  opacity:1; }
-        100%{ stroke-dashoffset:0;  opacity:0; }
-      }
-    </style>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 44" fill="none">
+  <!-- Icon mark: rounded square base -->
+  <rect x="0" y="4" width="36" height="36" rx="10" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
 
-  <!-- Animated pill (fits in 52px height) -->
-  <g id="mtw2-pill">
-    <!-- Pill body -->
-    <rect x="3" y="8" width="46" height="34" rx="17" fill="url(#mtPillGradW2)"/>
+  <!-- Capsule — tilted 45°, centred in the icon box -->
+  <g transform="rotate(-45,18,22)">
+    <!-- Full capsule outline -->
+    <rect x="5" y="14" width="26" height="16" rx="8" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.55)" stroke-width="1.4"/>
+    <!-- Left half fill -->
+    <rect x="5" y="14" width="13" height="16" rx="8" fill="rgba(255,255,255,0.55)"/>
     <!-- Divider -->
-    <line x1="26" y1="8" x2="26" y2="42" stroke="#0e7490" stroke-opacity="0.3" stroke-width="1.5"/>
-    <!-- Left half shine -->
-    <rect x="3" y="8" width="23" height="34" rx="17" fill="white" fill-opacity="0.18"/>
-    <!-- Heartbeat line -->
-    <polyline id="mtw2-beat"
-      points="8,25 14,25 17,18 20,33 23,22 26,25 32,25 35,20 38,31 41,25 49,25"
-      fill="none" stroke="#0e7490" stroke-opacity="0.75" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="18" y1="14" x2="18" y2="30" stroke="rgba(255,255,255,0.3)" stroke-width="1.2"/>
   </g>
 
-  <!-- "Med" — white, clearly visible on dark navy -->
-  <text id="mtw2-med" x="57" y="34"
-        font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
-        letter-spacing="-0.5">Med</text>
+  <!-- Teal accent dot — bottom-right corner of icon -->
+  <circle cx="30" cy="34" r="4.5" fill="#38bdf8"/>
+  <circle cx="30" cy="34" r="2.2" fill="white"/>
 
-  <!-- "Track" — sky-300 teal -->
-  <text id="mtw2-track" x="100" y="34"
-        font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
-        letter-spacing="-0.5">Track</text>
-
-  <!-- Tagline -->
-  <circle cx="57" cy="43" r="2" fill="#7dd3fc" opacity="0.6"/>
-  <text id="mtw2-tag" x="63" y="46"
-        font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
-        letter-spacing="0.5">MEDICINE REMINDER</text>
+  <!-- Wordmark -->
+  <text x="46" y="28"
+    font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"
+    font-size="20" font-weight="800" letter-spacing="-0.6"
+    fill="white">Med</text>
+  <text x="86" y="28"
+    font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"
+    font-size="20" font-weight="300" letter-spacing="-0.3"
+    fill="rgba(255,255,255,0.75)">Track</text>
 </svg>
